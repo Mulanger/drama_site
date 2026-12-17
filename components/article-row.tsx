@@ -2,7 +2,7 @@ import Link from "next/link";
 import { MatchupHero } from "@/components/matchup-hero";
 import { StatusPill } from "@/components/status-pill";
 import type { ArticleView } from "@/lib/view/desk";
-import { correctionsHref } from "@/lib/view/desk";
+import { correctionsHrefFor } from "@/lib/view/desk";
 import { tintClasses } from "@/lib/tints";
 
 export function ArticleRow({ article }: { article: ArticleView }) {
@@ -30,7 +30,7 @@ export function ArticleRow({ article }: { article: ArticleView }) {
         </h3>
         <span className="text-meta-sm text-quiet">
           {article.platformLabel} · {article.whenLabel} · {article.readMinutes} min read ·{" "}
-          <Link href={correctionsHref} className="font-medium text-ink underline">
+          <Link href={correctionsHrefFor(article.correctionsUrl)} className="font-medium text-ink underline">
             Corrections
           </Link>
         </span>

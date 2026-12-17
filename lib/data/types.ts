@@ -8,8 +8,7 @@ export const platforms = ["twitch", "kick", "youtube"] as const;
 export type Platform = (typeof platforms)[number];
 
 /**
- * Blueprint statuses, plus NEW_VIDEO from the UI kit.
- * The database enum does not include NEW_VIDEO yet. See docs/design-system.md.
+ * Pill badges. NEW_VIDEO is stored beside the original blueprint statuses.
  */
 export const dramaStatuses = [
   "NEW_DRAMA",
@@ -58,7 +57,6 @@ export interface Entity {
   ytChannelIds: string[];
   xHandles: string[];
   cutoutPngUrl: string | null;
-  /** Presentation only. Not a column on entities yet. */
   monogram: string;
   tint: CreatorTint;
   channelLabel: string;
@@ -75,7 +73,6 @@ export interface DramaPill {
   /** pgvector(1536) in Supabase. Fixtures leave this null. */
   embedding: number[] | null;
   lastActivityAt: string;
-  /** Short card summary. Presentation only until the schema grows. */
   dek: string;
   /** Heat-board label. Separate from statusPill when the score is under 75. */
   heatLabel: string;
@@ -121,7 +118,7 @@ export interface Clip {
   cdnMp4Url9x16: string;
   transcriptJson: Transcript;
   thumbnailUrl: string | null;
-  /** Who is on camera. Presentation join, not a clips column yet. */
+  /** Who is on camera. Empty when the clip has no entity yet. */
   entityId: string;
   title: string;
   durationSec: number;
@@ -147,6 +144,9 @@ export interface Article {
   readMinutes: number;
   /** Word inside the title drawn as a signal mark. */
   highlight: string | null;
+  /** Corrections link. Null falls back to /corrections. */
+  correctionsUrl: string | null;
+  correctionsNote: string | null;
   isTestData: boolean;
 }
 

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { TimelineItem } from "@/lib/view/desk";
 import { formatClock, formatDay, formatDuration, platformName } from "@/lib/format";
-import { correctionsHref } from "@/lib/view/desk";
+import { correctionsHrefFor } from "@/lib/view/desk";
 import { VideoFrame } from "@/components/video-frame";
 import { cn } from "@/lib/utils";
 
@@ -44,7 +44,7 @@ export function TimelineEvent({ item }: { item: TimelineItem }) {
             <span className="text-meta-sm text-quiet">
               {item.article.byline} · {item.article.whenLabel} · {item.article.readMinutes} min read
             </span>
-            <Link href={correctionsHref} className="text-meta-sm font-medium text-ink underline">
+            <Link href={correctionsHrefFor(item.article.correctionsUrl)} className="text-meta-sm font-medium text-ink underline">
               Corrections
             </Link>
           </Link>

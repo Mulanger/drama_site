@@ -43,5 +43,5 @@ test("route shells render and stay accessible", async ({ page }) => {
   await expectNoViolations(page);
 
   const revalidate = await page.request.post("/api/revalidate");
-  expect(revalidate.status()).toBe(501);
+  expect(revalidate.status()).toBe(503);
 });

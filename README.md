@@ -2,7 +2,7 @@
 
 A news site about drama between livestreamers on Twitch, Kick, and YouTube Live.
 
-The homepage and drama hubs render from clearly marked test fixtures. Supabase reads are still a stub.
+The homepage and drama hubs render from clearly marked test fixtures unless `DATA_SOURCE=supabase`.
 
 ## Scripts
 
@@ -25,11 +25,11 @@ npx playwright install --with-deps chromium
 
 ## Environment
 
-Copy `.env.example` to `.env.local` if you need to change the data source. The default is `DATA_SOURCE=fixtures`. Leave the Supabase values empty. Do not commit a filled-in env file, and do not put a service-role key in `SUPABASE_ANON_KEY`.
+Copy `.env.example` to `.env.local` to change the data source. An empty `DATA_SOURCE` means fixtures, which is what CI uses. Leave the Supabase values empty. Do not commit a filled-in env file, and do not put a service-role key in `SUPABASE_ANON_KEY` or `NEXT_PUBLIC_SUPABASE_ANON_KEY`. The SQL migration in `supabase/migrations` is for review. Nothing in this repo applies it.
 
 ## Data
 
-`lib/data` exposes `getRepository()`. Fixtures are obviously fake (`isTestData: true`, names like "Test Creator A"). Only articles with `fact_check_status = approved` are returned. The Supabase repository is a stub that checks the env vars and throws on every read.
+`lib/data` exposes `getRepository()`. Fixtures are obviously fake (`isTestData: true`, names like "Test Creator A"). Only articles with `fact_check_status = approved` are returned, in the query and in the database policy. `POST /api/revalidate` refreshes cached pages when `REVALIDATE_SECRET` matches. The contract is in `docs/architecture.md`.
 
 ## Design
 

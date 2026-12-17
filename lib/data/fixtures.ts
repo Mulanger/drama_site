@@ -372,6 +372,8 @@ export const articles: Article[] = [
     byline: "Receipts Desk",
     readMinutes: 6,
     highlight: "rebuttal",
+    correctionsUrl: "/corrections",
+    correctionsNote: null,
     isTestData: true,
   },
   {
@@ -387,6 +389,8 @@ export const articles: Article[] = [
     byline: "Receipts Desk",
     readMinutes: 4,
     highlight: null,
+    correctionsUrl: "/corrections",
+    correctionsNote: null,
     isTestData: true,
   },
   {
@@ -402,6 +406,8 @@ export const articles: Article[] = [
     byline: "Receipts Desk",
     readMinutes: 3,
     highlight: null,
+    correctionsUrl: "/corrections",
+    correctionsNote: null,
     isTestData: true,
   },
   {
@@ -417,6 +423,8 @@ export const articles: Article[] = [
     byline: "Receipts Desk",
     readMinutes: 2,
     highlight: null,
+    correctionsUrl: "/corrections",
+    correctionsNote: null,
     isTestData: true,
   },
   {
@@ -432,6 +440,8 @@ export const articles: Article[] = [
     byline: "Receipts Desk",
     readMinutes: 5,
     highlight: null,
+    correctionsUrl: "/corrections",
+    correctionsNote: null,
     isTestData: true,
   },
   {
@@ -447,6 +457,8 @@ export const articles: Article[] = [
     byline: "Receipts Desk",
     readMinutes: 8,
     highlight: null,
+    correctionsUrl: "/corrections",
+    correctionsNote: null,
     isTestData: true,
   },
   {
@@ -462,6 +474,8 @@ export const articles: Article[] = [
     byline: "Receipts Desk",
     readMinutes: 7,
     highlight: null,
+    correctionsUrl: "/corrections",
+    correctionsNote: null,
     isTestData: true,
   },
   {
@@ -477,6 +491,8 @@ export const articles: Article[] = [
     byline: "Receipts Desk",
     readMinutes: 3,
     highlight: null,
+    correctionsUrl: "/corrections",
+    correctionsNote: null,
     isTestData: true,
   },
   {
@@ -492,6 +508,8 @@ export const articles: Article[] = [
     byline: "Receipts Desk",
     readMinutes: 1,
     highlight: null,
+    correctionsUrl: "/corrections",
+    correctionsNote: null,
     isTestData: true,
   },
   {
@@ -507,6 +525,8 @@ export const articles: Article[] = [
     byline: "Receipts Desk",
     readMinutes: 1,
     highlight: null,
+    correctionsUrl: "/corrections",
+    correctionsNote: null,
     isTestData: true,
   },
 ];

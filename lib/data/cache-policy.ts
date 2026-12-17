@@ -1,8 +1,7 @@
 /**
  * Cache tags and windows for the Cache Components model.
- * Pages in a later pull request wrap repository reads in `"use cache"`
- * and call `cacheTag` with these values. On-demand invalidation uses
- * `revalidateTag` from a route that is still a stub.
+ * Pages wrap repository reads in `"use cache"` and call `cacheTag` with
+ * these values. `POST /api/revalidate` calls `revalidateTag` for them.
  */
 
 export const cacheTags = {

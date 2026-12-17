@@ -1,6 +1,6 @@
 # Architecture
 
-This repository is the receipts. site. This pass is the foundation: the Next.js app, the design tokens, the route shells, and a data layer that can be swapped from fixtures to Supabase. It does not render stories, drama hubs, or video players.
+This repository is the receipts. site: the Next.js app, the design tokens, the homepage and drama hubs, and a data layer that reads fixtures by default or Supabase when asked. The SQL migration is in the repo for review. It is not applied from CI.
 
 ## Stack
 
@@ -9,19 +9,20 @@ This repository is the receipts. site. This pass is the foundation: the Next.js 
 - Tailwind CSS 4. The theme is `tailwind.config.ts`, which imports `lib/tokens.ts`.
 - shadcn/ui (Radix Nova preset), restyled so its CSS variables resolve to the tokens. The button lives in `components/ui/button.tsx`.
 - Poppins 400/500/600/700 through `next/font` in `app/layout.tsx`.
+- `@supabase/supabase-js` for read-only queries and the homepage Realtime listener. The client is created with the anon key. The service-role key is refused.
 
 ## Routes
 
-| Path | What it is now |
+| Path | What it renders |
 | --- | --- |
-| `/` | Latest shell |
-| `/drama/[slug]` | Drama hub shell |
-| `/news/[slug]` | Article shell |
-| `/videos`, `/videos/[id]` | Video shells |
-| `/archive` | Archive shell |
+| `/` | Homepage. Pill rail, lead, videos, heat board |
+| `/drama/[slug]` | Drama hub |
+| `/news/[slug]` | Approved article |
+| `/videos`, `/videos/[id]` | Video index and one video |
+| `/archive` | Archived pills |
 | `/search` | Search shell |
-| `/following`, `/account` | Destinations for the mobile bar. Not in the original route list |
-| `/api/revalidate` | `POST` returns 501 |
+| `/following`, `/account` | Mobile bar destinations |
+| `/api/revalidate` | `POST` webhook for on-demand revalidation |
 
 The header is Latest, Videos, Archive, search, and Get alerts. There is no Feuds link and there are no platform tabs. The mobile bar is Home, Videos, Following, Account.
 
@@ -32,95 +33,174 @@ The header and mobile bar read the pathname, which Cache Components treats as ru
 `lib/data` is the only way pages should read the drama graph.
 
 ```
-lib/data/types.ts            entities, pills, joins, timeline, clips, articles
+lib/data/types.ts            domain types
 lib/data/repository.ts       DramaRepository
 lib/data/fixtures.ts         seeded records, every one isTestData: true
-lib/data/fixtures-source.ts  the repository used today
-lib/data/supabase-source.ts  read-only stub
+lib/data/fixtures-source.ts  the default repository
+lib/data/supabase-source.ts  read-only Supabase repository
+lib/data/map-rows.ts         row to domain mapping
 lib/data/index.ts            getRepository()
 lib/data/cache-policy.ts     cache tags and revalidate windows
+lib/data/realtime.ts         whether the homepage listener should run
 ```
 
 `getRepository()` looks at `DATA_SOURCE`:
 
-- `fixtures` (the default) returns the in-memory repository.
-- `supabase` constructs the stub. It throws immediately if `SUPABASE_URL` or `SUPABASE_ANON_KEY` is missing. If both are set, every method throws "not implemented". It does not open a connection and it never prints the key.
+- Empty or `fixtures` returns the in-memory repository. CI, Playwright, and local dev use this. No Supabase credentials are required.
+- `supabase` builds the read-only client. It throws if the URL or anon key is missing, and it throws if the key is a service-role JWT. It never prints the key.
 - Anything else throws.
 
-The interfaces follow the blueprint tables:
+Server reads accept `SUPABASE_URL` or `NEXT_PUBLIC_SUPABASE_URL`, and `SUPABASE_ANON_KEY` or `NEXT_PUBLIC_SUPABASE_ANON_KEY`. The unprefixed names win when both are set. The `NEXT_PUBLIC_` pair is also inlined into the browser for Realtime. It must be the anon key. Row Level Security is what keeps that key safe.
 
-- `entities`: id, display name, aliases, Twitch handles, Kick handles, YouTube channel ids, X handles, cutout URL.
-- `drama_pills`: id, slug, title, status, summary markdown, heat score, embedding, last activity.
-- `drama_pill_entities`: pill id, entity id.
-- `timeline_events`: id, pill id, event type (`SPARK`, `RESPONSE`, `CLIP`, `ARTICLE`), time, headline, summary, clip id, article id.
-- `clips`: id, source platform, source VOD id, offset, 16:9 and 9:16 URLs, transcript JSON, thumbnail.
-- `articles`: id, pill id, slug, title, MDX, hero image, fact-check status, published time.
+### Schema
 
-`statusPill` also allows `NEW_VIDEO`, which the UI kit draws and the database enum does not have yet.
+`supabase/migrations/20261217193000_drama_graph.sql` creates the blueprint tables plus the fields the desk already renders. Apply it by hand after review. Do not treat a green CI run as an applied migration.
 
-Clips are not stored with a pill id. `getClips(pillId)` walks that pill's timeline and returns the clips those events point at, in event order. `getClips()` returns every clip.
+| Table | Columns the site reads |
+| --- | --- |
+| `entities` | id, display name, aliases, platform handles, cutout, monogram, tint, channel label |
+| `drama_pills` | id, slug, title, status, summary, heat, embedding `vector(1536)`, last activity, dek, heat label, started at |
+| `drama_pill_entities` | pill id, entity id, position |
+| `timeline_events` | id, pill id, event type, time, headline, summary, clip id, article id |
+| `clips` | platform, VOD id, offset, 16:9 and 9:16 URLs, transcript, thumbnail, duration seconds, caption, caption keyword, `original_private`, optional pill id, entity id, title, live flag |
+| `articles` | pill id, slug, title, MDX, hero, fact-check status, published time, dek, byline, read minutes, highlight, corrections URL, corrections note |
+
+`status_pill` is `NEW_DRAMA`, `NEW_RESPONSE`, `NEW_VIDEO`, `COOLING`, or `ARCHIVED`. `tint` is one of `clay`, `periwinkle`, `sage`, `lilac`, `sand`, `mint`, `stone`, `fog`, `ash`. `original_private` maps to `sourceRemoved` and draws the Original private chip. `duration_sec` is formatted as `m:ss`.
+
+Ids are text (`ent_…`, `pill_…`, `clip_…`) so they match the TypeScript models. `position` on the join table is the left-to-right order of a pair. `pgvector` is installed in the `extensions` schema. The embedding index is HNSW with cosine distance, and only rows that have an embedding are indexed.
+
+Polls are still fixture-only. There is no polls table.
+
+`supabase/seed.test.sql` is optional and is not a migration. It inserts Test Creator A and Test Creator B, one approved article, and drafts that anon must not see. Load it with `psql` against a scratch database if you want to check the policies. The file's header has the `set local role anon` check.
+
+The desk clock is still the fixture timestamp in `lib/format.ts`, so screenshot labels stay stable. A live database renders through the same components: when the fixture ids are absent, the homepage uses the hottest pills and the newest approved article.
+
+### Row Level Security
+
+RLS is enabled on all six tables. `anon` and `authenticated` have `SELECT` only. Insert, update, delete, and truncate are revoked from `anon`, `authenticated`, and `PUBLIC`. There are no write policies.
+
+`articles_select_approved` is the only select policy on `articles`, and it requires `fact_check_status = 'approved'`. Drafts, pending, rejected, and needs-review rows are invisible to PostgREST even if a query forgets the filter. The repository also adds `.eq("fact_check_status", "approved")` and drops any other status while mapping. New articles default to `pending`.
+
+`service_role` keeps select, insert, update, and delete for newsroom jobs. That role bypasses RLS. The website never uses it. A JWT whose `role` claim is `service_role` is rejected before a client is created.
+
+`drama_pills` is added to the `supabase_realtime` publication when that publication exists, and its replica identity is `full`, so an update payload includes status and heat.
 
 ### Fact-check gate
 
-`getArticles` and `getArticleBySlug` return an article only when `factCheckStatus` is `approved`. Pending, rejected, and needs-review rows stay in the fixture file so the filter can be tested, and they are not returned. The Supabase implementation has to apply the same filter in the query, not after rendering.
+`getArticles` and `getArticleBySlug` return an article only when `factCheckStatus` is `approved`. Pending and rejected fixture rows stay in the fixture file so the filter can be tested, and they are not returned.
 
 ### Fixtures
 
-Every fixture sets `isTestData: true`. Names are "Test Creator A" and titles start with "Test feud:" or "Test article:". Do not use the names from the design files. Embeddings are `null`. The production column is `vector(1536)`.
+Every fixture sets `isTestData: true`. Names are "Test Creator A" and titles start with "Test feud:" or "Test article:". Embeddings are `null`. The fixture module throws on import if a record is not flagged as test data.
 
-The fixture module throws on import if a record is not flagged as test data.
+Clips are ordered by the pill's timeline. `clips.pill_id` is there for hub queries, and `getClips(pillId)` still follows timeline order so it matches the fixtures.
 
 ## Caching and revalidation
 
-Cache Components makes data dynamic unless a read is explicitly cached. When pages start calling the repository, wrap the read:
+Cache Components makes data dynamic unless a read is explicitly cached. The pages that read the repository wrap the read:
 
 ```tsx
-import { cacheLife, cacheTag } from "next/cache";
-import { cacheTags, revalidateSeconds } from "@/lib/data/cache-policy";
-import { getRepository } from "@/lib/data";
-
-export async function loadPills() {
+async function loadHome() {
   "use cache";
-  cacheLife({ stale: revalidateSeconds.pills, revalidate: revalidateSeconds.pills, expire: 3600 });
+  cacheLife("minutes");
   cacheTag(cacheTags.pills);
-  return getRepository().getDramaPills();
+  return getHomeDesk();
 }
 ```
 
-Use `cacheTags.pill(slug)` for one hub, `cacheTags.articles` for approved articles, and `cacheTags.clips` for videos.
+Tags from `lib/data/cache-policy.ts`:
+
+- `drama-pills` for the homepage and the archive
+- `drama-pill:<slug>` for one hub
+- `articles` for approved articles
+- `clips` for videos
 
 Suggested windows, also exported from `cache-policy.ts`:
 
 - Pills and videos: 60 seconds.
 - Articles: 300 seconds.
 
-That is the time-based stand-in for ISR. On-demand invalidation comes later: a trusted caller hits `POST /api/revalidate` with `REVALIDATE_SECRET`, and the route calls `revalidateTag` for the tags above. `updateTag` is only available inside a Server Action, so the route uses `revalidateTag`. Today the route returns 501 and does not read the secret or touch the cache.
-
 Do not cache a read that depends on cookies or headers. Pass those values in as arguments, or keep the read outside `"use cache"`.
 
-The Supabase client, when it is added, stays on the server. `SUPABASE_ANON_KEY` must not be prefixed with `NEXT_PUBLIC_`. Use a read-only key, never a service-role key.
+### `POST /api/revalidate`
+
+Newsroom agents call this after a pill, timeline event, clip, or article changes. `updateTag` only works inside a Server Action, so the route calls `revalidateTag(tag, { expire: 0 })` and `revalidatePath(path)`. The next request misses instead of serving a stale pill.
+
+Auth, in order:
+
+| Status | When |
+| --- | --- |
+| 503 | `REVALIDATE_SECRET` is unset or blank. The cache is not touched. |
+| 401 | The secret is missing, wrong, or the bearer token and `x-revalidate-secret` disagree. Comparison is SHA-256 then `timingSafeEqual`. |
+| 400 | The body is not a JSON object, the table name is unknown, a slug or path is invalid, or there is nothing to revalidate. |
+| 200 | `{ revalidated: true, paths, tags }` |
+
+Send the secret as `Authorization: Bearer <REVALIDATE_SECRET>` or `x-revalidate-secret`. Do not put it in the body.
+
+```http
+POST /api/revalidate
+Authorization: Bearer <REVALIDATE_SECRET>
+Content-Type: application/json
+
+{ "table": "drama_pill", "slug": "test-creator-a-vs-test-creator-b" }
+```
+
+`table` accepts `drama_pill` / `drama_pills`, `timeline_event` / `timeline_events`, `clip` / `clips`, and `article` / `articles`.
+
+| table | Tags | Paths |
+| --- | --- | --- |
+| `drama_pill` | `drama-pills`, and `drama-pill:<slug>` when `slug` is set | `/`, `/archive`, `/drama/<slug>` |
+| `timeline_event` | pills, clips, articles, and the pill tag when `slug` is the hub slug | `/`, `/videos`, `/archive`, `/drama/<slug>` |
+| `clip` | `clips`, `drama-pills`, and the pill tag when `slug` is set | `/`, `/videos`, `/videos/<id>`, `/drama/<slug>` |
+| `article` | `articles`, `drama-pills`, and `drama-pill:<pillSlug>` | `/`, `/news/<slug>`, `/drama/<pillSlug>` |
+
+`slug`, `pillSlug`, and `id` are optional. `paths` and `tags` can be added on top of the derived set. Paths must start with `/` and must not contain `..`. Tags are lowercase letters, digits, colon, underscore, and hyphen, up to 256 characters. At most 32 explicit paths or tags.
+
+Example for a published article:
+
+```json
+{
+  "table": "article",
+  "slug": "test-article-lead",
+  "pillSlug": "test-creator-a-vs-test-creator-b"
+}
+```
+
+## Realtime
+
+When `DATA_SOURCE=supabase` and both `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` are set to a non-service-role key, the homepage wraps the desk in `PillLiveProvider`. That client subscribes to `UPDATE` on `public.drama_pills` and patches status and heat on pills already on the page. The pair label is not rebuilt, so a brand-new pill still waits for revalidation.
+
+The listener is a no-op in fixture mode and when the public pair is missing. Unmount calls `removeChannel`. Updates replace text. They do not animate, so a reduced-motion preference has nothing to disable.
+
+The server repository does not open a Realtime channel. Already-open homepages use the listener. The next navigation uses the revalidated cache.
 
 ## Environment
 
-See `.env.example`.
+See `.env.example`. Leave every secret empty in git.
 
 | Variable | Purpose |
 | --- | --- |
-| `DATA_SOURCE` | `fixtures` or `supabase` |
-| `SUPABASE_URL` | Project URL. Empty until the database is connected |
-| `SUPABASE_ANON_KEY` | Read-only key. Empty until then |
-| `REVALIDATE_SECRET` | Future bearer secret for `/api/revalidate` |
+| `DATA_SOURCE` | `fixtures` (default when empty) or `supabase` |
+| `SUPABASE_URL` | Project URL for server reads |
+| `SUPABASE_ANON_KEY` | Anon key for server reads. Never a service-role key |
+| `NEXT_PUBLIC_SUPABASE_URL` | Same project URL, inlined for the homepage listener |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Same anon key, inlined for the homepage listener |
+| `REVALIDATE_SECRET` | Bearer secret for `POST /api/revalidate` |
+
+Copy `.env.example` to `.env.local` for local overrides. Do not commit that file.
 
 ## Pages
 
 `app/page.tsx` renders the homepage from `getHomeDesk()`. Below the `md` breakpoint the first screen follows the mobile file: right-now pills, the lead card, and a horizontal video row. At `md` and up it follows the desktop file: lead, side video, side story, heat board, video row, story list, story-so-far, and the follow band.
 
-`app/drama/[slug]/page.tsx` renders one hub from `getHubDesk(slug)`. Unknown slugs 404. Article and video routes render the approved article or the video, including publish time, a corrections link, the platform, and the VOD timestamp.
+`app/drama/[slug]/page.tsx` renders one hub from `getHubDesk(slug)`. Unknown slugs 404. Article and video routes render the approved article or the video, including publish time, a corrections link, the platform, and the VOD timestamp. The corrections href is `corrections_url` when it is a relative path or an `https` URL, and `/corrections` otherwise.
 
 `/dev/kit` is an unlinked page used for component snapshots. It is marked `noindex`.
 
-Presentation fields that are not columns in the blueprint yet live on the fixture records: monogram, tint, channel label, dek, heat label, duration, caption, caption keyword, source-removed, and the poll. `getArticles` still drops anything that is not `approved`.
+## What is left
 
-## What is left for later passes
-
-- The real Supabase queries, the fact-check filter in SQL, and on-demand revalidation. The presentation fields above need a migration before they can come from the database. `POST /api/revalidate` still returns 501.
+- A person applies the migration and, if useful, the optional seed. This pull request does not run either against Supabase.
+- Set the env vars on the host that should read live data. Production stays on fixtures until that choice is explicit.
+- Polls are not stored.
+- Relative times still use the fixture clock so the screenshots stay stable.
+- A new pill does not insert itself into the rail over Realtime. The webhook refreshes the cached page, and the next visit picks it up.

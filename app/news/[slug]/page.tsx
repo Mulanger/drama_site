@@ -5,7 +5,7 @@ import { cacheLife, cacheTag } from "next/cache";
 import { getRepository } from "@/lib/data";
 import { cacheTags } from "@/lib/data/cache-policy";
 import { formatRelative } from "@/lib/format";
-import { correctionsHref } from "@/lib/view/desk";
+import { correctionsHrefFor } from "@/lib/view/desk";
 import { Highlighted } from "@/components/story-card";
 
 export const metadata: Metadata = { title: "News" };
@@ -44,7 +44,7 @@ export default async function NewsPage({
       </h1>
       <p className="text-meta text-quiet">
         {article.byline} · {article.publishedAt ? formatRelative(article.publishedAt) : "Unpublished test"} · {article.readMinutes} min read ·{" "}
-        <Link href={correctionsHref} className="font-medium text-ink underline">
+        <Link href={correctionsHrefFor(article.correctionsUrl)} className="font-medium text-ink underline">
           Corrections
         </Link>
       </p>
