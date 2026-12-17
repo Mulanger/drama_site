@@ -1,4 +1,4 @@
-import { FIXTURE_NOW, polls } from "@/lib/data/fixtures";
+import { clipShownAt, FIXTURE_NOW, polls } from "@/lib/data/fixtures";
 import { getRepository } from "@/lib/data";
 import type {
   Article,
@@ -9,7 +9,7 @@ import type {
   Poll,
   TimelineEvent,
 } from "@/lib/data/types";
-import { formatRelative, platformName } from "@/lib/format";
+import { deskNow, formatDeskDate, formatRelative, platformName } from "@/lib/format";
 
 export const correctionsHref = "/corrections";
 
@@ -56,6 +56,7 @@ export type DeskChrome = {
   activeFeuds: number;
   creators: number;
   line: string;
+  testData: boolean;
 };
 
 export type HomeDesk = {
@@ -108,8 +109,15 @@ function toVideo(clip: Clip, people: Entity[], whenIso: string): VideoView {
   return {
     ...clip,
     person: people.find((person) => person.id === clip.entityId) ?? null,
-    whenLabel: formatRelative(whenIso),
+    whenLabel: formatRelative(whenIso, deskNow()),
   };
+}
+
+function shownAtFor(clip: Clip, events: TimelineEvent[]): string {
+  const listed = clipShownAt[clip.id];
+  if (listed) return listed;
+  const match = events.find((event) => event.clipId === clip.id);
+  return match?.occurredAt ?? deskNow();
 }
 
 export async function getHomeDesk(): Promise<HomeDesk> {
@@ -135,6 +143,10 @@ export async function getHomeDesk(): Promise<HomeDesk> {
     };
   });
 
+  const timelineLists = await Promise.all(pills.map((pill) => repository.getTimeline(pill.id)));
+  const eventsByPill = new Map(pills.map((pill, index) => [pill.id, timelineLists[index] ?? []]));
+  const allEvents = timelineLists.flat();
+
   const articleViews: ArticleView[] = articles.map((article) => {
     const pill = pillViews.find((item) => item.id === article.pillId);
     const group = pill?.people ?? [];
@@ -147,12 +159,12 @@ export async function getHomeDesk(): Promise<HomeDesk> {
       people: group,
       whenLabel: article.publishedAt
         ? formatRelative(article.publishedAt)
-        : "Unpublished test",
+        : "Unpublished",
       platformLabel: platform ? platformName(platform.sourcePlatform) : "Desk",
       videoCount: clips.filter((clip) =>
         group.some((person) => person.id === clip.entityId),
       ).length,
-      eventCount: pill ? 6 : 0,
+      eventCount: eventsByPill.get(article.pillId)?.length ?? 0,
     };
   });
 
@@ -168,21 +180,13 @@ export async function getHomeDesk(): Promise<HomeDesk> {
   const fixtureVideoIds = ["clip_test_a", "clip_test_b", "clip_test_c", "clip_test_e"];
   const fixtureClips = fixtureVideoIds.flatMap((id) => clips.filter((clip) => clip.id === id));
   const railClips = fixtureClips.length > 0 ? fixtureClips : clips.slice(0, 4);
-  const rail = railClips.map((clip) =>
-    toVideo(
-      clip,
-      people,
-      clip.id === "clip_test_c" ? "2026-12-17T12:05:00.000Z" : "2026-12-17T13:20:00.000Z",
-    ),
-  );
+  const rail = railClips.map((clip) => toVideo(clip, people, shownAtFor(clip, allEvents)));
 
   const leadPill =
     pillViews.find((pill) => pill.id === "pill_test_ab") ??
     pillViews.find((pill) => pill.statusPill !== "ARCHIVED") ??
     null;
-  const timeline = leadPill
-    ? await repository.getTimeline(leadPill.id)
-    : [];
+  const timeline = leadPill ? eventsByPill.get(leadPill.id) ?? [] : [];
   const events = timeline.map((event, index) => ({
     ...event,
     latest: index === timeline.length - 1,
@@ -254,7 +258,7 @@ export async function getHubDesk(slug: string): Promise<HubDesk | null> {
     ...article,
     pill,
     people,
-    whenLabel: article.publishedAt ? formatRelative(article.publishedAt) : "Unpublished test",
+    whenLabel: article.publishedAt ? formatRelative(article.publishedAt) : "Unpublished",
     platformLabel: "Desk",
     videoCount: clips.length,
     eventCount: events.length,
@@ -321,7 +325,7 @@ export async function getArticleDesk(slug: string): Promise<ArticleView | null> 
       startedAt: article.publishedAt ?? FIXTURE_NOW,
     },
     people,
-    whenLabel: article.publishedAt ? formatRelative(article.publishedAt) : "Unpublished test",
+    whenLabel: article.publishedAt ? formatRelative(article.publishedAt) : "Unpublished",
     platformLabel: "Desk",
     videoCount: 0,
     eventCount: 0,
@@ -333,7 +337,7 @@ export async function getVideoDesk(id: string): Promise<VideoView | null> {
   const clip = clips.find((item) => item.id === id);
   if (!clip) return null;
   const people = await getRepository().getEntities();
-  return toVideo(clip, people, FIXTURE_NOW);
+  return toVideo(clip, people, clipShownAt[clip.id] ?? deskNow());
 }
 
 export async function getDeskChrome(): Promise<DeskChrome> {
@@ -355,14 +359,10 @@ function chromeFrom(
   testCopy: boolean,
 ): DeskChrome {
   return {
-    dateLabel: new Intl.DateTimeFormat("en-GB", {
-      timeZone: "UTC",
-      weekday: "long",
-      day: "numeric",
-      month: "long",
-    }).format(new Date(FIXTURE_NOW)),
+    dateLabel: formatDeskDate(deskNow()),
     activeFeuds,
     creators,
+    testData: testCopy,
     line: testCopy
       ? `${activeFeuds} test feuds on the desk · ${creators} test creators`
       : `${activeFeuds} ${activeFeuds === 1 ? "feud" : "feuds"} on the desk · ${creators} ${creators === 1 ? "creator" : "creators"}`,

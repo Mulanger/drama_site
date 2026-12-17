@@ -1,3 +1,4 @@
+import { readVideoSource } from "@/lib/video-source";
 import {
   creatorTints,
   dramaStatuses,
@@ -246,6 +247,31 @@ export function mapTimeline(value: unknown): TimelineEvent {
   };
 }
 
+/**
+ * `twitch_embed` has no rendered file, so null and "" are stored as "".
+ * `self_hosted` still requires a non-empty URL.
+ */
+function hostedMp4(
+  row: Record<string, unknown>,
+  id: string,
+  field: string,
+): string {
+  const value = row[field];
+  const requireUrl = readVideoSource(process.env) === "self_hosted";
+  if (value == null) {
+    if (requireUrl) throw new RowError("clips", id, `missing ${field}`);
+    return "";
+  }
+  if (typeof value !== "string") {
+    throw new RowError("clips", id, `invalid ${field}`);
+  }
+  if (value.trim().length === 0) {
+    if (requireUrl) throw new RowError("clips", id, `missing ${field}`);
+    return "";
+  }
+  return value;
+}
+
 function mapTranscript(value: unknown, id: string): Transcript {
   if (!value || typeof value !== "object" || Array.isArray(value)) {
     throw new RowError("clips", id, "invalid transcript_json");
@@ -286,8 +312,8 @@ export function mapClip(value: unknown): Clip {
     sourcePlatform,
     sourceVodId: requiredString(row, "clips", id, "source_vod_id"),
     vodOffsetSec: requiredInt(row, "clips", id, "vod_offset_sec"),
-    cdnMp4Url16x9: requiredString(row, "clips", id, "cdn_mp4_url_16x9"),
-    cdnMp4Url9x16: requiredString(row, "clips", id, "cdn_mp4_url_9x16"),
+    cdnMp4Url16x9: hostedMp4(row, id, "cdn_mp4_url_16x9"),
+    cdnMp4Url9x16: hostedMp4(row, id, "cdn_mp4_url_9x16"),
     transcriptJson: mapTranscript(row.transcript_json, id),
     thumbnailUrl: nullableString(row, "clips", id, "thumbnail_url"),
     entityId: nullableString(row, "clips", id, "entity_id") ?? "",

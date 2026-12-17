@@ -27,7 +27,7 @@ export function HeatBoard({ pills }: { pills: PillView[] }) {
         ))}
       </ol>
       <p className="mt-auto pt-4 text-meta-sm text-quiet">
-        Heat blends test clip velocity, chat spikes and test posts. At 75 the desk picks it up.{" "}
+        Heat blends clip velocity, chat spikes and posts. At 75 the desk picks it up.{" "}
         <Link href="/how-heat-works" className="font-medium text-ink underline">
           How heat works
         </Link>

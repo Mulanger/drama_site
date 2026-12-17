@@ -34,7 +34,12 @@ export function VideoFrame({
     parents: config.parents,
     file,
   });
-  const chip = platformChip(video.sourcePlatform, video.vodOffsetSec, video.live);
+  const chip = platformChip(
+    video.sourcePlatform,
+    video.vodOffsetSec,
+    video.live,
+    video.sourceVodId,
+  );
 
   const frame = (
     <VideoStage
@@ -46,6 +51,7 @@ export function VideoFrame({
         captionKeyword: video.captionKeyword,
         monogram: video.person?.monogram ?? "?",
         sourceRemoved: video.sourceRemoved,
+        thumbnailUrl: video.thumbnailUrl,
         radius,
       }}
       playback={playback}
@@ -56,7 +62,7 @@ export function VideoFrame({
   const meta = showMeta ? (
     <span className="flex flex-col gap-1.5 pt-3.5">
       <span className="text-meta-sm text-quiet">
-        {video.person?.displayName ?? "Test creator"} · {video.whenLabel} · {chip}
+        {video.person?.displayName ?? "Creator"} · {video.whenLabel} · {chip}
       </span>
       <span className="text-body font-semibold text-ink">{video.title}</span>
     </span>

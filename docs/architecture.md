@@ -62,7 +62,7 @@ Server reads accept `SUPABASE_URL` or `NEXT_PUBLIC_SUPABASE_URL`, and `SUPABASE_
 | `drama_pills` | id, slug, title, status, summary, heat, embedding `vector(1536)`, last activity, dek, heat label, started at |
 | `drama_pill_entities` | pill id, entity id, position |
 | `timeline_events` | id, pill id, event type, time, headline, summary, clip id, article id |
-| `clips` | platform, VOD id, offset, 16:9 and 9:16 URLs, transcript, thumbnail, duration seconds, caption, caption keyword, `original_private`, optional pill id, entity id, title, live flag |
+| `clips` | platform, VOD id, offset, 16:9 and 9:16 URLs (empty when `VIDEO_SOURCE` is `twitch_embed`), transcript, thumbnail, duration seconds, caption, caption keyword, `original_private`, optional pill id, entity id, title, live flag |
 | `articles` | pill id, slug, title, MDX, hero, fact-check status, published time, dek, byline, read minutes, highlight, corrections URL, corrections note |
 
 `status_pill` is `NEW_DRAMA`, `NEW_RESPONSE`, `NEW_VIDEO`, `COOLING`, or `ARCHIVED`. `tint` is one of `clay`, `periwinkle`, `sage`, `lilac`, `sand`, `mint`, `stone`, `fog`, `ash`. `original_private` maps to `sourceRemoved` and draws the Original private chip. `duration_sec` is formatted as `m:ss`.
@@ -73,7 +73,7 @@ Polls are still fixture-only. There is no polls table.
 
 `supabase/seed.test.sql` is optional and is not a migration. It inserts Test Creator A and Test Creator B, one approved article, and drafts that anon must not see. Load it with `psql` against a scratch database if you want to check the policies. The file's header has the `set local role anon` check.
 
-The desk clock is still the fixture timestamp in `lib/format.ts`, so screenshot labels stay stable. A live database renders through the same components: when the fixture ids are absent, the homepage uses the hottest pills and the newest approved article.
+Relative times still use the fixture timestamp in `lib/format.ts`, so screenshot labels stay stable. The header date, the feud day count, and the timeline "Today" label use that same clock in fixture mode and the real UTC time when `DATA_SOURCE=supabase`. A live database renders through the same components: when the fixture ids are absent, the homepage uses the hottest pills and the newest approved article. The hub "Started" date comes from `started_at`, then the earliest timeline `occurred_at`.
 
 ### Row Level Security
 
@@ -203,7 +203,10 @@ Copy `.env.example` to `.env.local` for local overrides. Do not commit that file
 - A Twitch VOD id (digits, `v` plus digits, or a `twitch.tv/videos/<digits>` URL) becomes `https://player.twitch.tv/?video=<id>&time=<XhYmZs>&parent=<host>&autoplay=true`. `0` seconds is `0h00m00s`. Forty-five seconds is `0h00m45s`. `4325` is `1h12m05s`.
 - Any other Twitch slug, or a `clips.twitch.tv/<slug>` / `twitch.tv/.../clip/<slug>` URL, becomes `https://clips.twitch.tv/embed?clip=<slug>&parent=<host>&autoplay=true`.
 - Kick and YouTube, and a Twitch id that cannot be parsed, show a short notice. They do not fall through to the rendered file.
-- `self_hosted` mounts `<video controls playsInline preload="none">` on the 16:9 file, or the 9:16 file when `VideoFrame` is passed `file="9x16"`. An empty URL shows "This video file is not available." The poster is `thumbnail_url` when it is set.
+- `self_hosted` mounts `<video controls playsInline preload="none">` on the 16:9 file, or the 9:16 file when `VideoFrame` is passed `file="9x16"`. An empty URL shows "This video file is not available." The player poster is `thumbnail_url` when it is set.
+- Before play, the frame shows `thumbnail_url` when it is an `https` URL. A missing, empty, or failed thumbnail uses `/posters/frame.png` on the `video` background. External thumbnails are a plain `<img>` so an unlisted CDN host does not go through `next/image`. `images.remotePatterns` still allows Twitch, Kick, and YouTube CDNs.
+- The platform chip uses `classifyTwitchSource`. A Twitch clip (slug or clip URL) is `TWITCH CLIP` with no offset. A Twitch VOD (digits, `v` plus digits, or `/videos/<digits>`) is `TWITCH VOD · <timestamp>`.
+- `mapClip` stores `""` when `cdn_mp4_url_16x9` or `cdn_mp4_url_9x16` is null or empty and `VIDEO_SOURCE` is `twitch_embed`. `self_hosted` still rejects those rows.
 
 Parents, in order: `TWITCH_EMBED_PARENTS`, the `SITE_URL` host, the `NEXT_PUBLIC_SITE_URL` host, then `window.location.hostname` once the player actually opens. Duplicates are dropped. If that list is empty, the parent is `localhost`. The player is not in the first paint, so the hostname is read on click and there is no server/client mismatch.
 
@@ -215,7 +218,7 @@ Prerendered pages capture `VIDEO_SOURCE` from the build environment. Leave it un
 
 `app/page.tsx` renders the homepage from `getHomeDesk()`. Below the `md` breakpoint the first screen follows the mobile file: right-now pills, the lead card, and a horizontal video row. At `md` and up it follows the desktop file: lead, side video, side story, heat board, video row, story list, story-so-far, and the follow band.
 
-`app/drama/[slug]/page.tsx` renders one hub from `getHubDesk(slug)`. Unknown slugs 404. Article and video routes render the approved article or the video, including publish time, a corrections link, the platform, and the VOD timestamp. The corrections href is `corrections_url` when it is a relative path or an `https` URL, and `/corrections` otherwise.
+`app/drama/[slug]/page.tsx` renders one hub from `getHubDesk(slug)`. Unknown slugs 404. Article and video routes render the approved article or the video, including publish time, a corrections link, and the platform chip. The corrections href is `corrections_url` when it is a relative path or an `https` URL, and `/corrections` otherwise.
 
 `/dev/kit` is an unlinked page used for component snapshots. It is marked `noindex`.
 

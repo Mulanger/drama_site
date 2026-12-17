@@ -11,14 +11,14 @@ export function FollowBand() {
         <div className="flex max-w-md flex-1 flex-col gap-2.5">
           <h2 className="text-promo">Get the next response before the video spreads.</h2>
           <p className="text-subhead text-inverse">
-            Follow a test feud and the desk will send one note when the other side answers. No digest.
+            Follow a feud and the desk will send one note when the other side answers. No digest.
           </p>
         </div>
         <form
           className="flex min-w-0 flex-1 basis-96 flex-wrap gap-2.5"
           onSubmit={(event) => {
             event.preventDefault();
-            setNote("Alerts are not connected. This form only confirms the test shell.");
+            setNote("Alerts are not connected yet.");
           }}
         >
           <label htmlFor="alert-email" className="sr-only">

@@ -38,12 +38,12 @@ export default async function NewsPage({
 
   return (
     <article className="mx-auto flex w-full max-w-3xl flex-col gap-4 px-page-mobile py-10 md:px-page">
-      <p className="text-label text-signal">Test article</p>
+      <p className="text-label text-signal">Coverage</p>
       <h1 className="text-headline">
         <Highlighted text={article.title} word={article.highlight} />
       </h1>
       <p className="text-meta text-quiet">
-        {article.byline} · {article.publishedAt ? formatRelative(article.publishedAt) : "Unpublished test"} · {article.readMinutes} min read ·{" "}
+        {article.byline} · {article.publishedAt ? formatRelative(article.publishedAt) : "Unpublished"} · {article.readMinutes} min read ·{" "}
         <Link href={correctionsHrefFor(article.correctionsUrl)} className="font-medium text-ink underline">
           Corrections
         </Link>
@@ -52,7 +52,7 @@ export default async function NewsPage({
       <p className="text-body text-copy">{article.mdxContent}</p>
       {pill ? (
         <Link href={`/drama/${pill.slug}`} className="text-nav text-ink underline">
-          Open the test hub
+          Open the drama hub
         </Link>
       ) : null}
     </article>

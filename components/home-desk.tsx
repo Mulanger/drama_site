@@ -8,6 +8,7 @@ import { StoryCard } from "@/components/story-card";
 import { StorySoFar } from "@/components/story-so-far";
 import { PillLiveProvider } from "@/components/pill-live";
 import { VideoFrame } from "@/components/video-frame";
+import { savedSourceNote } from "@/lib/format";
 import type { HomeDesk } from "@/lib/view/desk";
 import { correctionsHrefFor } from "@/lib/view/desk";
 
@@ -21,7 +22,9 @@ export function HomeDeskView({
   return (
     <PillLiveProvider enabled={live}>
     <div>
-      <p className="sr-only">Every name and number on this page is test data.</p>
+      {desk.chrome.testData ? (
+        <p className="sr-only">Every name and number on this page is test data.</p>
+      ) : null}
       <div className="mx-auto flex max-w-page gap-2.5 overflow-x-auto px-page-mobile pt-5 md:flex-wrap md:items-center md:overflow-visible md:px-page">
         <span className="me-1 hidden text-label text-quiet md:inline">Right now</span>
         {desk.rightNow.map((pill) => (
@@ -46,18 +49,7 @@ export function HomeDeskView({
         </div>
         <div className="flex min-w-0 flex-1 basis-72 flex-col gap-5">
           {desk.sideVideo ? (
-            <div className="rounded-card border border-rule bg-surface p-2.5">
-              <VideoFrame video={desk.sideVideo} radius="video-tight" />
-              <Link
-                href={`/videos/${desk.sideVideo.id}`}
-                className="mt-3 flex flex-col gap-2 px-2 pb-2 text-ink hover:text-signal"
-              >
-                <span className="inline-flex items-center gap-1.5 text-meta-sm font-medium text-quiet">
-                  Saved before the test VOD was marked removed
-                </span>
-                <span className="text-card-title text-ink">{desk.sideVideo.title}</span>
-              </Link>
-            </div>
+            <SideVideo video={desk.sideVideo} />
           ) : null}
           {desk.sideStory ? (
             <article className="flex flex-1 flex-col gap-3 rounded-card border border-rule bg-surface p-5">
@@ -129,5 +121,25 @@ export function HomeDeskView({
       <FollowBand />
     </div>
     </PillLiveProvider>
+  );
+}
+
+function SideVideo({ video }: { video: NonNullable<HomeDesk["sideVideo"]> }) {
+  const note = savedSourceNote(video.sourceRemoved);
+  return (
+    <div className="rounded-card border border-rule bg-surface p-2.5">
+      <VideoFrame video={video} radius="video-tight" />
+      <Link
+        href={`/videos/${video.id}`}
+        className="mt-3 flex flex-col gap-2 px-2 pb-2 text-ink hover:text-signal"
+      >
+        {note ? (
+          <span className="inline-flex items-center gap-1.5 text-meta-sm font-medium text-quiet">
+            {note}
+          </span>
+        ) : null}
+        <span className="text-card-title text-ink">{video.title}</span>
+      </Link>
+    </div>
   );
 }

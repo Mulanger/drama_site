@@ -19,7 +19,7 @@ export default async function ArchivePage() {
   return (
     <div className="mx-auto flex w-full max-w-page flex-col gap-4 px-page-mobile py-10 md:px-page">
       <h1 className="text-section">Archive</h1>
-      <p className="text-body text-copy">Closed test stories stay on the desk.</p>
+      <p className="text-body text-copy">Closed stories stay on the desk.</p>
       <ul className="flex flex-col gap-3">
         {archived.map((pill) => (
           <li key={pill.id}>

@@ -15,6 +15,18 @@ import type {
  */
 export const FIXTURE_NOW = "2026-12-17T18:00:00.000Z";
 
+/**
+ * Homepage row times for fixture clips, which have no occurred_at of their own.
+ * Live clips use the timeline event, then the desk clock.
+ */
+export const clipShownAt: Record<string, string> = {
+  clip_test_a: "2026-12-17T13:20:00.000Z",
+  clip_test_b: "2026-12-17T13:20:00.000Z",
+  clip_test_c: "2026-12-17T12:05:00.000Z",
+  clip_test_e: "2026-12-17T13:20:00.000Z",
+  clip_test_reply: "2026-12-17T13:20:00.000Z",
+};
+
 const transcript = (text: string): Clip["transcriptJson"] => ({
   text,
   words: [{ text: "test", startSec: 0, endSec: 0.4 }],

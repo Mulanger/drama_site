@@ -38,7 +38,7 @@ test("header label, VS, initials, and video chips stay readable", async ({ page 
   await page.goto("/");
   await page.evaluate(() => document.fonts.ready);
 
-  const alerts = page.locator("[data-alerts]");
+  const alerts = page.locator("[data-alerts]:visible");
   await expect(alerts).toContainText("Get alerts");
   await expect(alerts).toHaveCSS("color", "rgb(255, 255, 255)");
   await expect(alerts).toHaveCSS("background-color", "rgb(18, 18, 18)");
@@ -66,6 +66,7 @@ test("header label, VS, initials, and video chips stay readable", async ({ page 
 
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/drama/test-creator-a-vs-test-creator-b");
+  await page.evaluate(() => document.fonts.ready);
   await expect(page.locator("[data-vs]").first()).toHaveText("VS");
   await expect(page.locator("[data-vs]").first()).toHaveCSS("color", "rgb(255, 255, 255)");
   const hubInitial = await page
