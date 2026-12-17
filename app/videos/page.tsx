@@ -19,7 +19,7 @@ export default async function VideosPage() {
     <div className="mx-auto flex w-full max-w-page flex-col gap-6 px-page-mobile py-10 md:px-page">
       <h1 className="text-section">Videos</h1>
       <p className="max-w-2xl text-body text-copy">
-        Test videos cut from fixture VODs. Each one shows the platform and the VOD timestamp.
+        Each frame names the platform. Twitch clips stay clips. Twitch VODs include the timestamp.
       </p>
       <div className="grid gap-5 md:grid-cols-3">
         {desk.videos.map((video) => (

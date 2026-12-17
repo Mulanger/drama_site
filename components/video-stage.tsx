@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type MouseEvent, type RefObject } from "react";
 import Image from "next/image";
+import { FRAME_POSTER, resolvePosterSrc } from "@/lib/poster";
 import { embedSrcFor, type ClientPlayback } from "@/lib/video-source";
 import { cn } from "@/lib/utils";
 
@@ -13,6 +14,7 @@ export type VideoPresentation = {
   captionKeyword: string | null;
   monogram: string;
   sourceRemoved: boolean;
+  thumbnailUrl: string | null;
   radius: "video" | "video-tight";
 };
 
@@ -65,13 +67,7 @@ export function VideoStage({
         />
       ) : (
         <>
-          <Image
-            src="/posters/frame.png"
-            alt=""
-            fill
-            sizes="(min-width: 768px) 320px, 224px"
-            className="object-cover"
-          />
+          <ClipPoster thumbnailUrl={presentation.thumbnailUrl} />
           <span
             aria-hidden
             className="pointer-events-none absolute -right-2 -bottom-14 text-monogram-video text-video-mark"
@@ -134,6 +130,37 @@ export function VideoStage({
         </span>
       )}
     </span>
+  );
+}
+
+function ClipPoster({ thumbnailUrl }: { thumbnailUrl: string | null }) {
+  const [failed, setFailed] = useState(false);
+  const src = resolvePosterSrc(thumbnailUrl, failed);
+  if (src === FRAME_POSTER) {
+    return (
+      <Image
+        src={FRAME_POSTER}
+        alt=""
+        fill
+        sizes="(min-width: 768px) 320px, 224px"
+        className="object-cover"
+      />
+    );
+  }
+  return (
+    // Arbitrary https hosts (Twitch, Kick, YouTube, and anything else ingested).
+    // next/image rejects a hostname that is not listed in remotePatterns.
+    // eslint-disable-next-line @next/next/no-img-element
+    <img
+      src={src}
+      alt=""
+      width={1280}
+      height={720}
+      loading="lazy"
+      decoding="async"
+      className="absolute inset-0 h-full w-full object-cover"
+      onError={() => setFailed(true)}
+    />
   );
 }
 

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { TimelineItem } from "@/lib/view/desk";
-import { formatClock, formatDay, formatDuration, platformName } from "@/lib/format";
+import { deskNow, formatClock, formatDay, formatDuration, platformChip } from "@/lib/format";
 import { correctionsHrefFor } from "@/lib/view/desk";
 import { VideoFrame } from "@/components/video-frame";
 import { cn } from "@/lib/utils";
@@ -23,7 +23,7 @@ export function TimelineEvent({ item }: { item: TimelineItem }) {
   return (
     <li id={item.latest ? "latest" : undefined} className="flex gap-4">
       <div className="w-20 shrink-0 pt-px text-right">
-        <span className="block text-meta font-semibold">{item.latest ? "Today" : formatDay(item.occurredAt)}</span>
+        <span className="block text-meta font-semibold">{dayHeading(item.occurredAt, item.latest)}</span>
         <span className="text-meta-sm text-quiet">{formatClock(item.occurredAt)}</span>
       </div>
       <div className="flex w-3.5 shrink-0 flex-col items-center">
@@ -63,17 +63,11 @@ export function TimelineEvent({ item }: { item: TimelineItem }) {
                       <path d="M7 4.5v15l12.5-7.5z" fill="currentColor" />
                     </svg>
                   </span>
-                  Watch the video · {formatDuration(item.clip.durationSec)} · {platformName(item.clip.sourcePlatform)} VOD {platformStamp(item.clip.vodOffsetSec)}
+                  Watch the video · {formatDuration(item.clip.durationSec)} · {platformChip(item.clip.sourcePlatform, item.clip.vodOffsetSec, item.clip.live, item.clip.sourceVodId)}
                 </Link>
               ) : (
                 <VideoFrame video={item.clip} href={`/videos/${item.clip.id}`} />
               )
-            ) : null}
-            {item.eventType === "RESPONSE" && !item.clip ? (
-              <span className="text-meta-sm font-medium text-quiet">Kick · live · test fixture</span>
-            ) : null}
-            {item.latest ? (
-              <span className="text-meta-sm font-medium text-quiet">Test accounts · 4 posts</span>
             ) : null}
           </>
         )}
@@ -82,11 +76,10 @@ export function TimelineEvent({ item }: { item: TimelineItem }) {
   );
 }
 
-function platformStamp(seconds: number): string {
-  const hours = Math.floor(seconds / 3600);
-  const minutes = Math.floor((seconds % 3600) / 60);
-  const remain = seconds % 60;
-  return `${hours}:${String(minutes).padStart(2, "0")}:${String(remain).padStart(2, "0")}`;
+function dayHeading(iso: string, latest: boolean): string {
+  const day = formatDay(iso);
+  if (latest && day === formatDay(deskNow())) return "Today";
+  return day;
 }
 
 function Dot({ item }: { item: TimelineItem }) {

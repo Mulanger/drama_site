@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { MatchupHero } from "@/components/matchup-hero";
 import { StatusPill } from "@/components/status-pill";
+import { formatFeudDay } from "@/lib/format";
 import type { ArticleView } from "@/lib/view/desk";
 import { correctionsHrefFor } from "@/lib/view/desk";
 import { cn } from "@/lib/utils";
@@ -13,6 +14,9 @@ export function StoryCard({
   size?: "lead" | "mobile";
 }) {
   const title = <Highlighted text={article.title} word={article.highlight} />;
+  const day = formatFeudDay(article.pill.startedAt);
+  const names = article.people.map((person) => person.displayName).join(" vs ");
+  const leadMeta = [names, day].filter(Boolean).join(" · ");
   return (
     <article
       className={cn(
@@ -29,7 +33,7 @@ export function StoryCard({
         <div className="flex flex-wrap items-center gap-2.5">
           <StatusPill status={article.pill.statusPill} compact={size === "mobile"} />
           <span className="text-meta text-quiet">
-            {size === "mobile" ? "Day 6 · test" : `${article.people.map((person) => person.displayName).join(" vs ")} · Day 6 · test`}
+            {size === "mobile" ? day : leadMeta}
           </span>
         </div>
         <h1 className={size === "mobile" ? "text-mobile-headline" : "text-headline"}>

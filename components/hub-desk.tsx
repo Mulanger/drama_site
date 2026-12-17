@@ -5,6 +5,7 @@ import { Poll } from "@/components/poll";
 import { StatusPill } from "@/components/status-pill";
 import { StorySoFarFull } from "@/components/story-so-far";
 import { TimelineEvent } from "@/components/timeline-event";
+import { formatStarted, resolveStartedAt } from "@/lib/format";
 import { tintClasses } from "@/lib/tints";
 import type { HubDesk } from "@/lib/view/desk";
 import { correctionsHrefFor } from "@/lib/view/desk";
@@ -13,7 +14,7 @@ export function HubDeskView({ desk }: { desk: HubDesk }) {
   const { pill } = desk;
   return (
     <div>
-      <p className="sr-only">This drama hub is test data.</p>
+      {pill.isTestData ? <p className="sr-only">This drama hub is test data.</p> : null}
       <section className="mx-auto max-w-page px-page-mobile pt-5 md:px-page">
         <nav aria-label="Breadcrumb" className="mb-4 flex flex-wrap items-center gap-2 text-meta text-quiet">
           <Link href="/" className="hover:text-signal">Home</Link>
@@ -34,7 +35,7 @@ export function HubDeskView({ desk }: { desk: HubDesk }) {
               <p className="max-w-xl text-dek text-copy">{pill.dek}</p>
             </div>
             <dl className="mt-1 grid grid-cols-2 gap-4 md:flex md:flex-wrap">
-              <Stat label="Started" value="Sat 12 Dec" />
+              <Stat label="Started" value={formatStarted(resolveStartedAt(pill.startedAt, desk.events))} />
               <Stat label="Events" value={String(desk.events.length)} />
               <Stat label="Videos" value={String(desk.videos.length)} />
               <Stat label="Articles" value={String(desk.articles.length)} last />
@@ -127,7 +128,7 @@ export function HubDeskView({ desk }: { desk: HubDesk }) {
           </section>
           {desk.related.length > 0 ? (
             <section className="flex flex-col gap-3 px-1">
-              <h2 className="text-meta font-semibold tracking-wide text-quiet uppercase">Earlier test feuds</h2>
+              <h2 className="text-meta font-semibold tracking-wide text-quiet uppercase">Earlier feuds</h2>
               <div className="flex flex-wrap gap-2">
                 {desk.related.map((item) => (
                   <PairPill key={item.id} href={`/drama/${item.slug}`} status={item.statusPill} label={item.pairLabel} />

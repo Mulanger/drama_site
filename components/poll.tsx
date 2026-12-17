@@ -14,7 +14,7 @@ export function Poll({ poll }: { poll: PollData }) {
         <h2 id="poll-h" className="text-card-title text-ink">
           {poll.question}
         </h2>
-        <span className="text-meta-sm whitespace-nowrap text-quiet">Test poll</span>
+        <span className="text-meta-sm whitespace-nowrap text-quiet">{total} votes</span>
       </div>
       {poll.options.map((option) => {
         const share = Math.round((option.votes / total) * 100);
@@ -29,13 +29,13 @@ export function Poll({ poll }: { poll: PollData }) {
           >
             <span aria-hidden className={`absolute inset-y-0 left-0 ${tintClasses(option.tint).bg}`} style={{ width: `${share}%` }} />
             <span className="relative flex justify-between px-4 text-nav text-ink">
-              <span>{chosen ? `${option.label} · your test vote` : option.label}</span>
+              <span>{chosen ? `${option.label} · your vote` : option.label}</span>
               <span className="font-semibold">{share}%</span>
             </span>
           </button>
         );
       })}
-      <span className="text-meta-sm text-quiet">Not a verdict. The test VOD comparison is in the timeline.</span>
+      <span className="text-meta-sm text-quiet">Not a verdict.</span>
     </section>
   );
 }
