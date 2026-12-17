@@ -46,11 +46,11 @@ lib/data/realtime.ts         whether the homepage listener should run
 
 `getRepository()` looks at `DATA_SOURCE`:
 
-- Empty or `fixtures` returns the in-memory repository. CI, Playwright, and local dev use this. No Supabase credentials are required. CI sets `DATA_SOURCE=fixtures` so `.env.production` does not replace that build.
-- `supabase` builds the read-only client. A missing URL or anon key serves an empty desk instead of the fixtures, and a service-role JWT still throws. It never prints the key. Hosted pages wait until the request so the key can arrive at runtime.
+- Empty or `fixtures` returns the in-memory repository. CI, Playwright, and local dev use this. No Supabase credentials are required. CI sets `DATA_SOURCE=fixtures` because a production build with `DATA_SOURCE` unset reads Supabase.
+- `supabase` builds the read-only client. A missing anon key serves an empty desk instead of the fixtures, and a service-role JWT still throws. It never prints the key. Hosted pages wait until the request so the key can arrive at runtime. The public project URL lives in `lib/data/source-mode.ts` and can be overridden with `SUPABASE_URL`.
 - Anything else throws.
 
-Server reads accept `SUPABASE_URL` or `NEXT_PUBLIC_SUPABASE_URL`, and `SUPABASE_ANON_KEY` or `NEXT_PUBLIC_SUPABASE_ANON_KEY`. The unprefixed names win when both are set. The homepage listener receives that same anon or publishable key from the server at request time. It must not be a service-role key. Row Level Security is what keeps that key safe. `.env.production` holds the public project URL and `DATA_SOURCE=supabase` for the hosted build.
+Server reads accept `SUPABASE_URL` or `NEXT_PUBLIC_SUPABASE_URL`, and `SUPABASE_ANON_KEY` or `NEXT_PUBLIC_SUPABASE_ANON_KEY`. The unprefixed names win when both are set. The homepage listener receives that same anon or publishable key from the server at request time. It must not be a service-role key. Row Level Security is what keeps that key safe.
 
 ### Schema
 

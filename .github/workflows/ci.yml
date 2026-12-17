@@ -8,7 +8,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 25
     env:
-      # .env.production selects Supabase for the hosted build. CI keeps fixtures.
+      # Production builds read Supabase unless DATA_SOURCE is set. CI keeps fixtures.
       DATA_SOURCE: fixtures
     steps:
       - name: Checkout
