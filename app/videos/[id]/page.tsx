@@ -1,18 +1,21 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Suspense } from "react";
 import { notFound } from "next/navigation";
+import { connection } from "next/server";
 import { cacheLife, cacheTag } from "next/cache";
 import { VideoFrame } from "@/components/video-frame";
 import { getRepository } from "@/lib/data";
 import { cacheTags } from "@/lib/data/cache-policy";
 import { clipShownAt } from "@/lib/data/fixtures";
+import { clipIdParams, emptyStaticParam } from "@/lib/data/static-params";
+import { isSupabaseSource } from "@/lib/data/source-mode";
 import { deskNow, formatDuration, formatRelative, platformChip } from "@/lib/format";
 
 export const metadata: Metadata = { title: "Video" };
 
 export async function generateStaticParams() {
-  const clips = await getRepository().getClips();
-  return clips.map((clip) => ({ id: clip.id }));
+  return clipIdParams();
 }
 
 async function loadVideo(id: string) {
@@ -27,11 +30,7 @@ async function loadVideo(id: string) {
   return { clip, people };
 }
 
-export default async function VideoPage({
-  params,
-}: {
-  params: Promise<{ id: string }>;
-}) {
+async function VideoBody({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const loaded = await loadVideo(id);
   if (!loaded) notFound();
@@ -56,5 +55,25 @@ export default async function VideoPage({
         Back to latest
       </Link>
     </article>
+  );
+}
+
+async function LiveVideo({ params }: { params: Promise<{ id: string }> }) {
+  await connection();
+  return VideoBody({ params });
+}
+
+export default async function VideoPage({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}) {
+  const { id } = await params;
+  if (id === emptyStaticParam) notFound();
+  if (!isSupabaseSource()) return <VideoBody params={params} />;
+  return (
+    <Suspense fallback={null}>
+      <LiveVideo params={params} />
+    </Suspense>
   );
 }

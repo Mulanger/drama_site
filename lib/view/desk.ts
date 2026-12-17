@@ -147,25 +147,29 @@ export async function getHomeDesk(): Promise<HomeDesk> {
   const eventsByPill = new Map(pills.map((pill, index) => [pill.id, timelineLists[index] ?? []]));
   const allEvents = timelineLists.flat();
 
-  const articleViews: ArticleView[] = articles.map((article) => {
-    const pill = pillViews.find((item) => item.id === article.pillId);
-    const group = pill?.people ?? [];
+  const fallbackPill = pillViews[0];
+  const articleViews: ArticleView[] = articles.flatMap((article) => {
+    const pill = pillViews.find((item) => item.id === article.pillId) ?? fallbackPill;
+    if (!pill) return [];
+    const group = pill.people;
     const platform = clips.find((clip) =>
       group.some((person) => person.id === clip.entityId),
     );
-    return {
-      ...article,
-      pill: pill ?? pills[0]!,
-      people: group,
-      whenLabel: article.publishedAt
-        ? formatRelative(article.publishedAt)
-        : "Unpublished",
-      platformLabel: platform ? platformName(platform.sourcePlatform) : "Desk",
-      videoCount: clips.filter((clip) =>
-        group.some((person) => person.id === clip.entityId),
-      ).length,
-      eventCount: eventsByPill.get(article.pillId)?.length ?? 0,
-    };
+    return [
+      {
+        ...article,
+        pill,
+        people: group,
+        whenLabel: article.publishedAt
+          ? formatRelative(article.publishedAt)
+          : "Unpublished",
+        platformLabel: platform ? platformName(platform.sourcePlatform) : "Desk",
+        videoCount: clips.filter((clip) =>
+          group.some((person) => person.id === clip.entityId),
+        ).length,
+        eventCount: eventsByPill.get(article.pillId)?.length ?? 0,
+      },
+    ];
   });
 
   const lead =

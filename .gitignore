@@ -37,6 +37,8 @@ yarn-error.log*
 # env files
 .env*
 !.env.example
+# Public production switches only. Secrets stay on the host.
+!.env.production
 
 # vercel
 .vercel

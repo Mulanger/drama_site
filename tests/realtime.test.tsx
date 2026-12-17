@@ -43,6 +43,12 @@ describe("pill realtime", () => {
     vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "https://example.test");
     vi.stubEnv("NEXT_PUBLIC_SUPABASE_ANON_KEY", "public-anon-key");
     expect(isHomepageRealtimeEnabled()).toBe(true);
+
+    vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "");
+    vi.stubEnv("NEXT_PUBLIC_SUPABASE_ANON_KEY", "");
+    vi.stubEnv("SUPABASE_URL", "https://example.test");
+    vi.stubEnv("SUPABASE_ANON_KEY", "server-anon-key");
+    expect(isHomepageRealtimeEnabled()).toBe(true);
   });
 
   it("renders the cached badge when the listener is disabled", () => {

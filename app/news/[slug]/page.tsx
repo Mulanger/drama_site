@@ -1,18 +1,21 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Suspense } from "react";
 import { notFound } from "next/navigation";
+import { connection } from "next/server";
 import { cacheLife, cacheTag } from "next/cache";
+import { Highlighted } from "@/components/story-card";
 import { getRepository } from "@/lib/data";
 import { cacheTags } from "@/lib/data/cache-policy";
+import { articleSlugParams, emptyStaticParam } from "@/lib/data/static-params";
+import { isSupabaseSource } from "@/lib/data/source-mode";
 import { formatRelative } from "@/lib/format";
 import { correctionsHrefFor } from "@/lib/view/desk";
-import { Highlighted } from "@/components/story-card";
 
 export const metadata: Metadata = { title: "News" };
 
 export async function generateStaticParams() {
-  const articles = await getRepository().getArticles();
-  return articles.map((article) => ({ slug: article.slug }));
+  return articleSlugParams();
 }
 
 async function loadArticle(slug: string) {
@@ -26,11 +29,7 @@ async function loadArticle(slug: string) {
   return { article, pill: pills.find((item) => item.id === article.pillId) ?? null };
 }
 
-export default async function NewsPage({
-  params,
-}: {
-  params: Promise<{ slug: string }>;
-}) {
+async function NewsBody({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   const loaded = await loadArticle(slug);
   if (!loaded) notFound();
@@ -56,5 +55,25 @@ export default async function NewsPage({
         </Link>
       ) : null}
     </article>
+  );
+}
+
+async function LiveNews({ params }: { params: Promise<{ slug: string }> }) {
+  await connection();
+  return NewsBody({ params });
+}
+
+export default async function NewsPage({
+  params,
+}: {
+  params: Promise<{ slug: string }>;
+}) {
+  const { slug } = await params;
+  if (slug === emptyStaticParam) notFound();
+  if (!isSupabaseSource()) return <NewsBody params={params} />;
+  return (
+    <Suspense fallback={null}>
+      <LiveNews params={params} />
+    </Suspense>
   );
 }

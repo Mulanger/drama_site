@@ -139,13 +139,18 @@ describe("repository selection", () => {
     expect(() => getRepository()).toThrow(/Unknown DATA_SOURCE/);
   });
 
-  it("requires the read-only Supabase env", () => {
+  it("serves an empty desk when the supabase key is missing", async () => {
     vi.stubEnv("DATA_SOURCE", "supabase");
     vi.stubEnv("SUPABASE_URL", "");
     vi.stubEnv("SUPABASE_ANON_KEY", "");
     vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "");
     vi.stubEnv("NEXT_PUBLIC_SUPABASE_ANON_KEY", "");
-    expect(() => getRepository()).toThrow(/SUPABASE_URL/);
+    await expect(getRepository().getDramaPills()).resolves.toEqual([]);
+    const desk = await getHomeDesk();
+    expect(desk.lead).toBeNull();
+    expect(desk.rightNow).toEqual([]);
+    expect(desk.heat).toEqual([]);
+    expect(desk.chrome.activeFeuds).toBe(0);
   });
 });
 

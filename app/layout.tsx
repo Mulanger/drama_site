@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { Poppins } from "next/font/google";
 import { Suspense } from "react";
+import { connection } from "next/server";
+import { cacheLife, cacheTag } from "next/cache";
 import { MobileNav } from "@/components/mobile-nav";
 import { MobileNavClient } from "@/components/mobile-nav-client";
 import { SiteFooter } from "@/components/site-footer";
@@ -8,8 +10,9 @@ import { SiteHeader } from "@/components/site-header";
 import { SiteHeaderClient } from "@/components/site-header-client";
 import { UtilityBar } from "@/components/utility-bar";
 import { cacheTags } from "@/lib/data/cache-policy";
+import { isSupabaseSource } from "@/lib/data/source-mode";
+import { configuredSiteOrigin } from "@/lib/site-origin";
 import { getDeskChrome } from "@/lib/view/desk";
-import { cacheLife, cacheTag } from "next/cache";
 import "./globals.css";
 
 async function loadChrome() {
@@ -26,7 +29,10 @@ const poppins = Poppins({
   display: "swap",
 });
 
+const siteOrigin = configuredSiteOrigin();
+
 export const metadata: Metadata = {
+  metadataBase: siteOrigin ? new URL(siteOrigin) : null,
   title: {
     default: "receipts.",
     template: "%s · receipts.",
@@ -35,12 +41,29 @@ export const metadata: Metadata = {
     "Streamer drama, on the record. Every quote is checked against the source VOD before it runs.",
 };
 
-export default async function RootLayout({
+async function ChromeBar() {
+  const chrome = await loadChrome();
+  return <UtilityBar chrome={chrome} />;
+}
+
+async function LiveChrome() {
+  await connection();
+  return ChromeBar();
+}
+
+export default function RootLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
-  const chrome = await loadChrome();
+  const chrome = isSupabaseSource() ? (
+    <Suspense fallback={null}>
+      <LiveChrome />
+    </Suspense>
+  ) : (
+    <ChromeBar />
+  );
+
   return (
     <html lang="en" className={`${poppins.variable} h-full`}>
       <body className="flex min-h-full flex-col bg-paper font-sans text-ink antialiased">
@@ -50,7 +73,7 @@ export default async function RootLayout({
         >
           Skip to content
         </a>
-        <UtilityBar chrome={chrome} />
+        {chrome}
         <Suspense fallback={<SiteHeader pathname="/" />}>
           <SiteHeaderClient />
         </Suspense>
