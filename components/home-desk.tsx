@@ -6,12 +6,20 @@ import { PairPill } from "@/components/pair-pill";
 import { StatusPill } from "@/components/status-pill";
 import { StoryCard } from "@/components/story-card";
 import { StorySoFar } from "@/components/story-so-far";
+import { PillLiveProvider } from "@/components/pill-live";
 import { VideoFrame } from "@/components/video-frame";
 import type { HomeDesk } from "@/lib/view/desk";
-import { correctionsHref } from "@/lib/view/desk";
+import { correctionsHrefFor } from "@/lib/view/desk";
 
-export function HomeDeskView({ desk }: { desk: HomeDesk }) {
+export function HomeDeskView({
+  desk,
+  live = false,
+}: {
+  desk: HomeDesk;
+  live?: boolean;
+}) {
   return (
+    <PillLiveProvider enabled={live}>
     <div>
       <p className="sr-only">Every name and number on this page is test data.</p>
       <div className="mx-auto flex max-w-page gap-2.5 overflow-x-auto px-page-mobile pt-5 md:flex-wrap md:items-center md:overflow-visible md:px-page">
@@ -19,6 +27,7 @@ export function HomeDeskView({ desk }: { desk: HomeDesk }) {
         {desk.rightNow.map((pill) => (
           <PairPill
             key={pill.id}
+            pillId={pill.id}
             href={`/drama/${pill.slug}`}
             status={pill.statusPill}
             label={pill.pairLabel}
@@ -61,7 +70,7 @@ export function HomeDeskView({ desk }: { desk: HomeDesk }) {
               <p className="text-ui text-copy">{desk.sideStory.dek}</p>
               <span className="mt-auto text-meta-sm text-quiet">
                 {desk.sideStory.platformLabel} · {desk.sideStory.whenLabel} · {desk.sideStory.readMinutes} min read ·{" "}
-                <Link href={correctionsHref} className="font-medium text-ink underline">
+                <Link href={correctionsHrefFor(desk.sideStory.correctionsUrl)} className="font-medium text-ink underline">
                   Corrections
                 </Link>
               </span>
@@ -116,5 +125,6 @@ export function HomeDeskView({ desk }: { desk: HomeDesk }) {
       </section>
       <FollowBand />
     </div>
+    </PillLiveProvider>
   );
 }
