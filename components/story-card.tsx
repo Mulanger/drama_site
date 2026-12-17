@@ -3,7 +3,7 @@ import { MatchupHero } from "@/components/matchup-hero";
 import { StatusPill } from "@/components/status-pill";
 import type { ArticleView } from "@/lib/view/desk";
 import { correctionsHref } from "@/lib/view/desk";
-import { cn } from "cn";
+import { cn } from "@/lib/utils";
 
 export function StoryCard({
   article,

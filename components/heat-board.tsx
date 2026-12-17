@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { PillView } from "@/lib/view/desk";
 import { heatLabelClass, heatTone } from "@/lib/format";
-import { cn } from "cn";
+import { cn } from "@/lib/utils";
 
 const bar: Record<string, string> = {
   signal: "bg-signal",

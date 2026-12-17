@@ -2,7 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import type { VideoView } from "@/lib/view/desk";
 import { formatDuration, platformChip } from "@/lib/format";
-import { cn } from "cn";
+import { cn } from "@/lib/utils";
 
 export function VideoFrame({
   video,
@@ -18,6 +18,7 @@ export function VideoFrame({
   const chip = platformChip(video.sourcePlatform, video.vodOffsetSec, video.live);
   const frame = (
     <span
+      data-video-frame
       className={cn(
         "relative block aspect-video overflow-hidden bg-video",
         radius === "video" ? "rounded-video" : "rounded-video-tight",
@@ -43,17 +44,21 @@ export function VideoFrame({
       <span aria-hidden className="pointer-events-none absolute -right-2 -bottom-14 text-monogram-video text-video-mark">
         {video.person?.monogram ?? "?"}
       </span>
-      <span className="absolute top-2.5 left-2.5 flex gap-1.5">
-        <span className="rounded-chip bg-chip px-2 py-1 text-micro text-surface uppercase">{chip}</span>
-        {video.sourceRemoved ? (
-          <span className="inline-flex items-center gap-1 rounded-chip bg-caption px-2 py-1 text-micro text-ink uppercase">
-            <LockIcon />
-            Original private
+      <span className="absolute inset-x-2.5 top-2.5 flex items-start justify-between gap-1.5">
+        <span className="flex min-w-0 flex-col items-start gap-1">
+          <span data-chip="platform" className="max-w-full rounded-chip bg-chip px-2 py-1 text-micro text-surface uppercase">
+            {chip}
           </span>
-        ) : null}
-      </span>
-      <span className="absolute top-2.5 right-2.5 rounded-chip bg-scrim px-1.5 py-0.5 text-caption-text text-surface">
-        {formatDuration(video.durationSec)}
+          {video.sourceRemoved ? (
+            <span data-chip="private" className="inline-flex max-w-full items-center gap-1 rounded-chip bg-caption px-2 py-1 text-micro text-ink uppercase">
+              <LockIcon />
+              Original private
+            </span>
+          ) : null}
+        </span>
+        <span data-chip="duration" className="shrink-0 rounded-chip bg-scrim px-1.5 py-0.5 text-caption-text text-surface">
+          {formatDuration(video.durationSec)}
+        </span>
       </span>
       <span aria-hidden className="absolute top-[44%] left-1/2 flex size-12 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-surface">
         <PlayIcon />

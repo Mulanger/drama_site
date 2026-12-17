@@ -1,7 +1,10 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
+import { MatchupHero } from "@/components/matchup-hero";
+import { buttonVariants } from "@/components/ui/button";
 import { ArticleRow } from "@/components/article-row";
+import { cn } from "@/lib/utils";
 import { HeatBoard } from "@/components/heat-board";
 import { PairPill } from "@/components/pair-pill";
 import { StatusPill, statusLabel } from "@/components/status-pill";
@@ -24,6 +27,73 @@ vi.mock("next/link", () => ({
 vi.mock("next/image", () => ({
   default: (props: { alt?: string }) => createElement("img", { alt: props.alt ?? "" }),
 }));
+
+describe("class merging", () => {
+  it("keeps a type size and a text colour together", () => {
+    const merged = cn("bg-ink text-surface", "text-nav");
+    expect(merged).toContain("text-surface");
+    expect(merged).toContain("text-nav");
+    const hero = cn("text-surface", "text-stat");
+    expect(hero).toContain("text-surface");
+    expect(hero).toContain("text-stat");
+    const letter = cn("text-monogram", "text-tint-clay-mark");
+    expect(letter).toContain("text-monogram");
+    expect(letter).toContain("text-tint-clay-mark");
+  });
+
+  it("leaves the alerts label white on the ink pill", () => {
+    const html = renderToStaticMarkup(
+      <button className={cn(buttonVariants())}>Get alerts</button>,
+    );
+    expect(html).toContain("Get alerts");
+    expect(html).toContain("text-surface");
+    expect(html).toContain("bg-ink");
+    expect(html).toContain("text-nav");
+  });
+
+  it("keeps VS white and the cropped initials large", () => {
+    const html = renderToStaticMarkup(
+      <MatchupHero
+        size="lead"
+        people={[
+          {
+            id: "a",
+            displayName: "Test Creator A",
+            aliases: [],
+            twitchHandles: [],
+            kickHandles: [],
+            ytChannelIds: [],
+            xHandles: [],
+            cutoutPngUrl: null,
+            monogram: "A",
+            tint: "clay",
+            channelLabel: "Twitch",
+            isTestData: true,
+          },
+          {
+            id: "b",
+            displayName: "Test Creator B",
+            aliases: [],
+            twitchHandles: [],
+            kickHandles: [],
+            ytChannelIds: [],
+            xHandles: [],
+            cutoutPngUrl: null,
+            monogram: "B",
+            tint: "periwinkle",
+            channelLabel: "Kick",
+            isTestData: true,
+          },
+        ]}
+      />,
+    );
+    expect(html).toContain(">VS<");
+    expect(html).toContain("text-surface");
+    expect(html).toContain("text-monogram");
+    expect(html).toContain(">A<");
+    expect(html).toContain(">B<");
+  });
+});
 
 describe("status and pair pills", () => {
   it("names every status and keeps pair pills pointed at a hub", () => {

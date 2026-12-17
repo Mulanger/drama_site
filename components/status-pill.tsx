@@ -1,5 +1,5 @@
 import type { DramaStatus } from "@/lib/data/types";
-import { cn } from "cn";
+import { cn } from "@/lib/utils";
 
 const copy: Record<DramaStatus, string> = {
   NEW_DRAMA: "New drama",

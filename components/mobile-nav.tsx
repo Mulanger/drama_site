@@ -5,7 +5,7 @@ import {
   HomeIcon,
   VideoIcon,
 } from "@/components/icons";
-import { cn } from "cn";
+import { cn } from "@/lib/utils";
 
 const items = [
   { href: "/", label: "Home", icon: HomeIcon },

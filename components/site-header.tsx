@@ -2,7 +2,7 @@ import Link from "next/link";
 import { BellIcon, SearchIcon } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import { Wordmark } from "@/components/wordmark";
-import { cn } from "cn";
+import { cn } from "@/lib/utils";
 
 const sections = [
   { href: "/", label: "Latest" },
@@ -77,7 +77,7 @@ export function SiteHeader({ pathname }: { pathname: string }) {
               <SearchIcon />
             </Link>
           </Button>
-          <Button type="button">
+          <Button type="button" data-alerts>
             <BellIcon />
             Get alerts
           </Button>

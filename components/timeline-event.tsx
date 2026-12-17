@@ -3,7 +3,7 @@ import type { TimelineItem } from "@/lib/view/desk";
 import { formatClock, formatDay, formatDuration, platformName } from "@/lib/format";
 import { correctionsHref } from "@/lib/view/desk";
 import { VideoFrame } from "@/components/video-frame";
-import { cn } from "cn";
+import { cn } from "@/lib/utils";
 
 const kindLabel: Record<TimelineItem["eventType"], string> = {
   SPARK: "Spark",

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { Entity } from "@/lib/data/types";
 import { tintClasses } from "@/lib/tints";
-import { cn } from "cn";
+import { cn } from "@/lib/utils";
 
 type Size = "lead" | "hub" | "mobile" | "row";
 
@@ -41,6 +41,7 @@ export function MatchupHero({
       <Half person={left} side="left" size={size} />
       <Half person={right} side="right" size={size} />
       <span
+        data-vs
         aria-hidden
         className={cn(
           "absolute top-1/2 left-1/2 flex -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-surface bg-ink font-bold text-surface",
@@ -81,6 +82,7 @@ function Half({
   return (
     <div className={cn("relative flex-1 overflow-hidden px-6 py-5", tint.bg, size === "mobile" && "px-4 py-3.5")}>
       <span
+        data-monogram
         aria-hidden
         className={cn(
           "pointer-events-none absolute font-bold",
