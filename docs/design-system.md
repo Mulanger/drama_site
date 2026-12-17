@@ -124,5 +124,12 @@ The design files win for visuals. These are the differences worth knowing:
 - The desktop utility bar (date, live counts, newsletter, sign in) and the "Right now" pill rail are page content, not part of this shell.
 - The mobile alerts control in the file shows a red count dot. The shell does not, because there is no alert data.
 - `NEW_VIDEO` is a status in the kit. The blueprint's `status_pill` enum is `NEW_DRAMA`, `NEW_RESPONSE`, `COOLING`, `ARCHIVED`. The TypeScript union includes `NEW_VIDEO` so the kit can be built. The database column does not have it yet.
+- The homepage "Latest" row in the design has Twitch, Kick, YouTube and X filter chips. Those chips are omitted. The footer "Feuds" link is omitted, including the hub breadcrumb.
+- The latest timeline dot is red with the solid `signal-ring` halo, including the short "story so far" list. The homepage file paints that last dot blue.
+- Every video chip includes the platform and the VOD timestamp. Several frames in the files show only the platform.
+- Every article meta line includes a corrections link. The files show time and reading length only.
+- The utility bar counts come from the fixture graph (`5 test feuds on the desk · 10 test creators`). The file says "6 feuds active · 14 tracked creators live".
+- Names on the pages are "Test Creator A" and the rest of that series. The files use placeholder creator names that are not shipped.
+- Extra type sizes used by these pages: dek 19, story title 26, mobile headline 24, event title 19, card title 17, caption text 11, and the monogram sizes 130–400.
 - The pages show duration, a burned-in caption, and an "original private" flag on videos. Those are not columns on `clips` in the blueprint, so they are not in the data types yet.
 - Sage and lilac tints have no derived ink in the files, so none was invented. Stone, fog, and ash are extra neutral fields taken from the homepage thumbnails.
