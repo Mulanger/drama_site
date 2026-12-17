@@ -186,8 +186,30 @@ See `.env.example`. Leave every secret empty in git.
 | `NEXT_PUBLIC_SUPABASE_URL` | Same project URL, inlined for the homepage listener |
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Same anon key, inlined for the homepage listener |
 | `REVALIDATE_SECRET` | Bearer secret for `POST /api/revalidate` |
+| `VIDEO_SOURCE` | `twitch_embed` (default when empty) or `self_hosted`. Anything else throws at render |
+| `NEXT_PUBLIC_VIDEO_SOURCE` | Optional fallback used only when `VIDEO_SOURCE` is empty. The browser does not read the mode |
+| `TWITCH_EMBED_PARENTS` | Optional comma-separated hostnames for Twitch's `parent` parameter |
+| `SITE_URL` | Optional site origin. Its hostname is added as a Twitch parent |
+| `NEXT_PUBLIC_SITE_URL` | Same, added after `SITE_URL` when the hostnames differ |
 
 Copy `.env.example` to `.env.local` for local overrides. Do not commit that file.
+
+## Playback
+
+`lib/video-source.ts` decides how a video opens. `lib/video-config.ts` reads the variables on the server. `VideoFrame` passes a small playback object into the client player. In `twitch_embed` mode that object has no `cdn_mp4_url_16x9` and no `cdn_mp4_url_9x16`, and those strings are not written into the HTML.
+
+- Empty or `twitch_embed`: Twitch's player. `self_hosted`: the rendered MP4.
+- `original_private` maps to `sourceRemoved`. In `twitch_embed` mode the frame keeps the Original private chip and does not mount an iframe. After the play button, a private Twitch video says "Original Twitch video is private or removed." A private video from another platform says "Original video is private or removed."
+- A Twitch VOD id (digits, `v` plus digits, or a `twitch.tv/videos/<digits>` URL) becomes `https://player.twitch.tv/?video=<id>&time=<XhYmZs>&parent=<host>&autoplay=true`. `0` seconds is `0h00m00s`. Forty-five seconds is `0h00m45s`. `4325` is `1h12m05s`.
+- Any other Twitch slug, or a `clips.twitch.tv/<slug>` / `twitch.tv/.../clip/<slug>` URL, becomes `https://clips.twitch.tv/embed?clip=<slug>&parent=<host>&autoplay=true`.
+- Kick and YouTube, and a Twitch id that cannot be parsed, show a short notice. They do not fall through to the rendered file.
+- `self_hosted` mounts `<video controls playsInline preload="none">` on the 16:9 file, or the 9:16 file when `VideoFrame` is passed `file="9x16"`. An empty URL shows "This video file is not available." The poster is `thumbnail_url` when it is set.
+
+Parents, in order: `TWITCH_EMBED_PARENTS`, the `SITE_URL` host, the `NEXT_PUBLIC_SITE_URL` host, then `window.location.hostname` once the player actually opens. Duplicates are dropped. If that list is empty, the parent is `localhost`. The player is not in the first paint, so the hostname is read on click and there is no server/client mismatch.
+
+The play control is a button. Enter and Space activate it. The iframe (or the `<video>`) is mounted only then, so the first load does not request Twitch and does not include the rendered file in `twitch_embed` mode.
+
+Prerendered pages capture `VIDEO_SOURCE` from the build environment. Leave it unset to ship `twitch_embed`. Set it before `next build` to ship `self_hosted`.
 
 ## Pages
 
