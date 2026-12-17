@@ -1,16 +1,20 @@
-import type { Metadata } from "next";
-import { PageStub } from "@/components/page-stub";
+import { HomeDeskView } from "@/components/home-desk";
+import { getHomeDesk } from "@/lib/view/desk";
+import { cacheLife, cacheTag } from "next/cache";
+import { cacheTags } from "@/lib/data/cache-policy";
 
-export const metadata: Metadata = {
+export const metadata = {
   title: "Latest",
 };
 
-export default function HomePage() {
-  return (
-    <PageStub
-      kicker="Latest"
-      title="Streamer drama, on the record."
-      description="Quotes are checked against the source video before they run. Drama hubs, timelines and videos are not on this page yet."
-    />
-  );
+async function loadHome() {
+  "use cache";
+  cacheLife("minutes");
+  cacheTag(cacheTags.pills);
+  return getHomeDesk();
+}
+
+export default async function HomePage() {
+  const desk = await loadHome();
+  return <HomeDeskView desk={desk} />;
 }

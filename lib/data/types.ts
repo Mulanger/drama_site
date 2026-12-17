@@ -36,6 +36,19 @@ export const factCheckStatuses = [
 ] as const;
 export type FactCheckStatus = (typeof factCheckStatuses)[number];
 
+export const creatorTints = [
+  "clay",
+  "periwinkle",
+  "sage",
+  "lilac",
+  "sand",
+  "mint",
+  "stone",
+  "fog",
+  "ash",
+] as const;
+export type CreatorTint = (typeof creatorTints)[number];
+
 export interface Entity {
   id: string;
   displayName: string;
@@ -45,6 +58,10 @@ export interface Entity {
   ytChannelIds: string[];
   xHandles: string[];
   cutoutPngUrl: string | null;
+  /** Presentation only. Not a column on entities yet. */
+  monogram: string;
+  tint: CreatorTint;
+  channelLabel: string;
   isTestData: boolean;
 }
 
@@ -58,6 +75,11 @@ export interface DramaPill {
   /** pgvector(1536) in Supabase. Fixtures leave this null. */
   embedding: number[] | null;
   lastActivityAt: string;
+  /** Short card summary. Presentation only until the schema grows. */
+  dek: string;
+  /** Heat-board label. Separate from statusPill when the score is under 75. */
+  heatLabel: string;
+  startedAt: string;
   isTestData: boolean;
 }
 
@@ -99,6 +121,15 @@ export interface Clip {
   cdnMp4Url9x16: string;
   transcriptJson: Transcript;
   thumbnailUrl: string | null;
+  /** Who is on camera. Presentation join, not a clips column yet. */
+  entityId: string;
+  title: string;
+  durationSec: number;
+  caption: string;
+  captionKeyword: string | null;
+  /** True when the source VOD was removed. Draws the yellow flag. */
+  sourceRemoved: boolean;
+  live: boolean;
   isTestData: boolean;
 }
 
@@ -111,5 +142,26 @@ export interface Article {
   heroImageUrl: string | null;
   factCheckStatus: FactCheckStatus;
   publishedAt: string | null;
+  dek: string;
+  byline: string;
+  readMinutes: number;
+  /** Word inside the title drawn as a signal mark. */
+  highlight: string | null;
+  isTestData: boolean;
+}
+
+export interface PollOption {
+  id: string;
+  label: string;
+  votes: number;
+  tint: CreatorTint;
+}
+
+export interface Poll {
+  id: string;
+  pillId: string;
+  question: string;
+  options: PollOption[];
+  selectedOptionId: string | null;
   isTestData: boolean;
 }

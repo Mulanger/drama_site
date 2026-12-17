@@ -8,7 +8,11 @@ const coverage = [
 
 const platforms = ["Twitch", "Kick", "YouTube"] as const;
 
-const about = ["Corrections", "How heat works", "Contact"] as const;
+const about = [
+  { href: "/corrections", label: "Corrections" },
+  { href: "/how-heat-works", label: "How heat works" },
+  { href: "/contact", label: "Contact" },
+] as const;
 
 export function SiteFooter() {
   return (
@@ -46,10 +50,10 @@ export function SiteFooter() {
           </div>
           <div className="flex flex-col gap-2.5">
             <span className="text-label text-quiet">About</span>
-            {about.map((name) => (
-              <span key={name} className="text-nav text-ink">
-                {name}
-              </span>
+            {about.map((item) => (
+              <Link key={item.href} href={item.href} className="text-nav text-ink hover:text-signal">
+                {item.label}
+              </Link>
             ))}
           </div>
         </nav>

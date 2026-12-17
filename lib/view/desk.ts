@@ -1,0 +1,328 @@
+import { FIXTURE_NOW, polls } from "@/lib/data/fixtures";
+import { getRepository } from "@/lib/data";
+import type {
+  Article,
+  Clip,
+  DramaPill,
+  DramaStatus,
+  Entity,
+  Poll,
+  TimelineEvent,
+} from "@/lib/data/types";
+import { formatRelative, platformName } from "@/lib/format";
+
+export const correctionsHref = "/corrections";
+
+export type PersonView = Entity;
+
+export type VideoView = Clip & {
+  person: Entity | null;
+  whenLabel: string;
+};
+
+export type ArticleView = Article & {
+  pill: DramaPill;
+  people: Entity[];
+  whenLabel: string;
+  platformLabel: string;
+  videoCount: number;
+  eventCount: number;
+};
+
+export type PillView = DramaPill & {
+  people: Entity[];
+  pairLabel: string;
+  whenLabel: string;
+};
+
+export type TimelineItem = TimelineEvent & {
+  latest: boolean;
+  clip: VideoView | null;
+  article: ArticleView | null;
+};
+
+export type DeskChrome = {
+  dateLabel: string;
+  activeFeuds: number;
+  creators: number;
+  line: string;
+};
+
+export type HomeDesk = {
+  chrome: DeskChrome;
+  rightNow: PillView[];
+  lead: ArticleView | null;
+  sideVideo: VideoView | null;
+  sideStory: ArticleView | null;
+  heat: PillView[];
+  videos: VideoView[];
+  stories: ArticleView[];
+  storySoFar: {
+    pill: PillView;
+    events: TimelineItem[];
+  } | null;
+};
+
+export type HubDesk = {
+  chrome: DeskChrome;
+  pill: PillView;
+  paragraphs: string[];
+  events: TimelineItem[];
+  videos: VideoView[];
+  articles: ArticleView[];
+  poll: Poll | null;
+  related: PillView[];
+  quoteCount: number;
+};
+
+function peopleFor(
+  pillId: string,
+  links: { pillId: string; entityId: string }[],
+  people: Entity[],
+): Entity[] {
+  const ids = links.filter((link) => link.pillId === pillId).map((link) => link.entityId);
+  return ids.flatMap((id) => people.filter((person) => person.id === id));
+}
+
+function pairLabel(group: Entity[], pill: DramaPill): string {
+  if (group.length >= 2) {
+    return `${group[0]?.displayName} vs ${group[1]?.displayName}`;
+  }
+  if (group.length === 1) {
+    return group[0]?.displayName ?? pill.title;
+  }
+  return pill.title;
+}
+
+function toVideo(clip: Clip, people: Entity[], whenIso: string): VideoView {
+  return {
+    ...clip,
+    person: people.find((person) => person.id === clip.entityId) ?? null,
+    whenLabel: formatRelative(whenIso),
+  };
+}
+
+export async function getHomeDesk(): Promise<HomeDesk> {
+  const repository = getRepository();
+  const [pills, articles, people, clips] = await Promise.all([
+    repository.getDramaPills(),
+    repository.getArticles(),
+    repository.getEntities(),
+    repository.getClips(),
+  ]);
+  const links = await Promise.all(pills.map((pill) => repository.getPillEntities(pill.id)));
+  const linkRows = pills.flatMap((pill, index) =>
+    (links[index] ?? []).map((person) => ({ pillId: pill.id, entityId: person.id })),
+  );
+
+  const pillViews: PillView[] = pills.map((pill) => {
+    const group = peopleFor(pill.id, linkRows, people);
+    return {
+      ...pill,
+      people: group,
+      pairLabel: pairLabel(group, pill),
+      whenLabel: formatRelative(pill.lastActivityAt),
+    };
+  });
+
+  const articleViews: ArticleView[] = articles.map((article) => {
+    const pill = pillViews.find((item) => item.id === article.pillId);
+    const group = pill?.people ?? [];
+    const platform = clips.find((clip) =>
+      group.some((person) => person.id === clip.entityId),
+    );
+    return {
+      ...article,
+      pill: pill ?? pills[0]!,
+      people: group,
+      whenLabel: article.publishedAt
+        ? formatRelative(article.publishedAt)
+        : "Unpublished test",
+      platformLabel: platform ? platformName(platform.sourcePlatform) : "Desk",
+      videoCount: clips.filter((clip) =>
+        group.some((person) => person.id === clip.entityId),
+      ).length,
+      eventCount: pill ? 6 : 0,
+    };
+  });
+
+  const lead =
+    articleViews.find((article) => article.slug === "test-article-lead") ?? null;
+  const sideStory =
+    articleViews.find((article) => article.slug === "test-article-cd") ?? null;
+  const featured = clips.find((clip) => clip.id === "clip_test_b") ?? null;
+  const rail = ["clip_test_a", "clip_test_b", "clip_test_c", "clip_test_e"]
+    .flatMap((id) => clips.filter((clip) => clip.id === id))
+    .map((clip) => toVideo(clip, people, clip.id === "clip_test_c" ? "2026-12-17T12:05:00.000Z" : "2026-12-17T13:20:00.000Z"));
+
+  const leadPill = pillViews.find((pill) => pill.id === "pill_test_ab") ?? null;
+  const timeline = leadPill
+    ? await repository.getTimeline(leadPill.id)
+    : [];
+  const events = timeline.map((event, index) => ({
+    ...event,
+    latest: index === timeline.length - 1,
+    clip: null,
+    article: null,
+  }));
+
+  const active = pills.filter((pill) => pill.statusPill !== "ARCHIVED").length;
+  const chrome = chromeFrom(active, people.length);
+
+  const storyOrder = [
+    "test-article-e",
+    "test-article-f",
+    "test-article-gh",
+    "test-article-archived",
+  ];
+
+  return {
+    chrome,
+    rightNow: pillViews.filter((pill) =>
+      ["pill_test_ab", "pill_test_cd", "pill_test_e", "pill_test_gh"].includes(pill.id),
+    ),
+    lead,
+    sideVideo: featured ? toVideo(featured, people, FIXTURE_NOW) : null,
+    sideStory,
+    heat: pillViews.filter((pill) => pill.statusPill !== "ARCHIVED").slice(0, 5),
+    videos: rail,
+    stories: storyOrder.flatMap((slug) =>
+      articleViews.filter((article) => article.slug === slug),
+    ),
+    storySoFar: leadPill
+      ? { pill: leadPill, events: events.slice(0, 4).map((event, index, all) => ({
+          ...event,
+          latest: index === all.length - 1,
+        })) }
+      : null,
+  };
+}
+
+export async function getHubDesk(slug: string): Promise<HubDesk | null> {
+  const repository = getRepository();
+  const pill = await repository.getPillBySlug(slug);
+  if (!pill) return null;
+  const [people, events, articles, clips, allPills] = await Promise.all([
+    repository.getPillEntities(pill.id),
+    repository.getTimeline(pill.id),
+    repository.getArticles(pill.id),
+    repository.getClips(pill.id),
+    repository.getDramaPills(),
+  ]);
+  const everyone = await repository.getEntities();
+  const view: PillView = {
+    ...pill,
+    people,
+    pairLabel: pairLabel(people, pill),
+    whenLabel: formatRelative(pill.lastActivityAt),
+  };
+  const articleViews: ArticleView[] = articles.map((article) => ({
+    ...article,
+    pill,
+    people,
+    whenLabel: article.publishedAt ? formatRelative(article.publishedAt) : "Unpublished test",
+    platformLabel: "Desk",
+    videoCount: clips.length,
+    eventCount: events.length,
+  }));
+  const items: TimelineItem[] = events.map((event, index) => {
+    const clip = clips.find((item) => item.id === event.clipId) ?? null;
+    const article = articleViews.find((item) => item.id === event.articleId) ?? null;
+    return {
+      ...event,
+      latest: index === events.length - 1,
+      clip: clip ? toVideo(clip, everyone, event.occurredAt) : null,
+      article,
+    };
+  });
+  const related = allPills
+    .filter((item) => item.id !== pill.id && item.statusPill !== "NEW_VIDEO")
+    .slice(0, 2)
+    .map((item) => ({
+      ...item,
+      people: [],
+      pairLabel: item.title.replace("Test feud: ", "Test "),
+      whenLabel: formatRelative(item.lastActivityAt),
+    }));
+
+  return {
+    chrome: chromeFrom(
+      allPills.filter((item) => item.statusPill !== "ARCHIVED").length,
+      everyone.length,
+    ),
+    pill: view,
+    paragraphs: pill.summaryMd.split("\n\n"),
+    events: items,
+    videos: clips.map((clip) => toVideo(clip, everyone, pill.lastActivityAt)),
+    articles: articleViews,
+    poll: polls.find((poll) => poll.pillId === pill.id) ?? null,
+    related,
+    quoteCount: clips.length,
+  };
+}
+
+export async function getArticleDesk(slug: string): Promise<ArticleView | null> {
+  const repository = getRepository();
+  const article = await repository.getArticleBySlug(slug);
+  if (!article) return null;
+  const pill = await repository.getPillBySlug(
+    (await repository.getDramaPills()).find((item) => item.id === article.pillId)?.slug ?? "",
+  );
+  const people = pill ? await repository.getPillEntities(pill.id) : [];
+  return {
+    ...article,
+    pill: pill ?? {
+      ...article,
+      id: article.pillId,
+      slug: "",
+      title: article.title,
+      statusPill: "ARCHIVED" as DramaStatus,
+      summaryMd: "",
+      heatScore: 0,
+      embedding: null,
+      lastActivityAt: article.publishedAt ?? FIXTURE_NOW,
+      dek: article.dek,
+      heatLabel: "",
+      startedAt: article.publishedAt ?? FIXTURE_NOW,
+    },
+    people,
+    whenLabel: article.publishedAt ? formatRelative(article.publishedAt) : "Unpublished test",
+    platformLabel: "Desk",
+    videoCount: 0,
+    eventCount: 0,
+  };
+}
+
+export async function getVideoDesk(id: string): Promise<VideoView | null> {
+  const clips = await getRepository().getClips();
+  const clip = clips.find((item) => item.id === id);
+  if (!clip) return null;
+  const people = await getRepository().getEntities();
+  return toVideo(clip, people, FIXTURE_NOW);
+}
+
+export async function getDeskChrome(): Promise<DeskChrome> {
+  const repository = getRepository();
+  const [pills, people] = await Promise.all([
+    repository.getDramaPills(),
+    repository.getEntities(),
+  ]);
+  return chromeFrom(
+    pills.filter((pill) => pill.statusPill !== "ARCHIVED").length,
+    people.length,
+  );
+}
+
+function chromeFrom(activeFeuds: number, creators: number): DeskChrome {
+  return {
+    dateLabel: new Intl.DateTimeFormat("en-GB", {
+      timeZone: "UTC",
+      weekday: "long",
+      day: "numeric",
+      month: "long",
+    }).format(new Date(FIXTURE_NOW)),
+    activeFeuds,
+    creators,
+    line: `${activeFeuds} test feuds on the desk · ${creators} test creators`,
+  };
+}

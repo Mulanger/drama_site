@@ -96,6 +96,14 @@ const layoutUtilities = {
   ".gap-base": { gap: layout.gap },
   ".gap-loose": { gap: layout.gapLoose },
   ".gap-section": { gap: layout.gapSection },
+  ".border-vs": { borderWidth: "6px" },
+  ".border-vs-hub": { borderWidth: "7px" },
+  ".border-vs-mobile": { borderWidth: "5px" },
+  ".basis-lead": { flexBasis: "600px" },
+  ".basis-copy": { flexBasis: "560px" },
+  ".basis-rail": { flexBasis: "440px" },
+  ".halo-signal": { boxShadow: "0 0 0 5px var(--signal-ring)" },
+  ".halo-reply": { boxShadow: "0 0 0 4px var(--reply-ring)" },
 };
 
 const config = {

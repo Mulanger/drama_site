@@ -2,7 +2,7 @@
 
 A news site about drama between livestreamers on Twitch, Kick, and YouTube Live.
 
-This repository currently holds the foundation: Next.js, the design tokens, the route shells, and a swappable data layer. Stories, drama hubs, and video pages are not built yet.
+The homepage and drama hubs render from clearly marked test fixtures. Supabase reads are still a stub.
 
 ## Scripts
 

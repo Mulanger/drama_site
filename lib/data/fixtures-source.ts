@@ -4,6 +4,7 @@ import {
   dramaPillEntities,
   dramaPills,
   entities,
+  polls,
   timelineEvents,
 } from "@/lib/data/fixtures";
 import type { DramaRepository } from "@/lib/data/repository";
@@ -16,6 +17,7 @@ const records = [
   ...clips,
   ...articles,
   ...timelineEvents,
+  ...polls,
 ];
 
 for (const record of records) {

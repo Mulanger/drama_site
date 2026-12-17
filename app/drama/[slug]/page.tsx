@@ -1,16 +1,39 @@
 import type { Metadata } from "next";
-import { PageStub } from "@/components/page-stub";
+import { notFound } from "next/navigation";
+import { cacheLife, cacheTag } from "next/cache";
+import { HubDeskView } from "@/components/hub-desk";
+import { cacheTags } from "@/lib/data/cache-policy";
+import { getHubDesk } from "@/lib/view/desk";
+import { getRepository } from "@/lib/data";
 
-export const metadata: Metadata = {
-  title: "Drama hub",
-};
+export async function generateStaticParams() {
+  const pills = await getRepository().getDramaPills();
+  return pills.map((pill) => ({ slug: pill.slug }));
+}
 
-export default function DramaHubPage() {
-  return (
-    <PageStub
-      kicker="Drama hub"
-      title="Drama hub"
-      description="The story, timeline and videos are not on this page yet."
-    />
-  );
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ slug: string }>;
+}): Promise<Metadata> {
+  const { slug } = await params;
+  return { title: slug.replaceAll("-", " ") };
+}
+
+async function loadHub(slug: string) {
+  "use cache";
+  cacheLife("minutes");
+  cacheTag(cacheTags.pill(slug));
+  return getHubDesk(slug);
+}
+
+export default async function DramaHubPage({
+  params,
+}: {
+  params: Promise<{ slug: string }>;
+}) {
+  const { slug } = await params;
+  const desk = await loadHub(slug);
+  if (!desk) notFound();
+  return <HubDeskView desk={desk} />;
 }

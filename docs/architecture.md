@@ -111,8 +111,16 @@ See `.env.example`.
 | `SUPABASE_ANON_KEY` | Read-only key. Empty until then |
 | `REVALIDATE_SECRET` | Future bearer secret for `/api/revalidate` |
 
+## Pages
+
+`app/page.tsx` renders the homepage from `getHomeDesk()`. Below the `md` breakpoint the first screen follows the mobile file: right-now pills, the lead card, and a horizontal video row. At `md` and up it follows the desktop file: lead, side video, side story, heat board, video row, story list, story-so-far, and the follow band.
+
+`app/drama/[slug]/page.tsx` renders one hub from `getHubDesk(slug)`. Unknown slugs 404. Article and video routes render the approved article or the video, including publish time, a corrections link, the platform, and the VOD timestamp.
+
+`/dev/kit` is an unlinked page used for component snapshots. It is marked `noindex`.
+
+Presentation fields that are not columns in the blueprint yet live on the fixture records: monogram, tint, channel label, dek, heat label, duration, caption, caption keyword, source-removed, and the poll. `getArticles` still drops anything that is not `approved`.
+
 ## What is left for later passes
 
-- Shared components for pills, cards, video frames, the timeline, and the heat list, each with a test and a snapshot.
-- The homepage (desktop and mobile) and the drama hub, filled from the fixture repository.
-- The real Supabase queries, the fact-check filter in SQL, and on-demand revalidation. Columns the designs need but the blueprint does not have yet (video duration, original-private, captions, `NEW_VIDEO` as a stored status) belong with that migration.
+- The real Supabase queries, the fact-check filter in SQL, and on-demand revalidation. The presentation fields above need a migration before they can come from the database. `POST /api/revalidate` still returns 501.

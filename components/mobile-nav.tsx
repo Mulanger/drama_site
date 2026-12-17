@@ -5,7 +5,7 @@ import {
   HomeIcon,
   VideoIcon,
 } from "@/components/icons";
-import { cn } from "cn";
+import { cn } from "@/lib/utils";
 
 const items = [
   { href: "/", label: "Home", icon: HomeIcon },
@@ -21,11 +21,17 @@ function isCurrent(pathname: string, href: string): boolean {
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
-export function MobileNav({ pathname }: { pathname: string }) {
+export function MobileNav({
+  pathname,
+  contained = false,
+}: {
+  pathname: string;
+  contained?: boolean;
+}) {
   return (
     <nav
       aria-label="Main"
-      className="fixed inset-x-0 bottom-0 z-20 flex h-mobile-nav items-center justify-around border-t border-rule bg-surface px-2 pb-5 md:hidden"
+      className={`${contained ? "absolute inset-x-0 bottom-0" : "fixed inset-x-0 bottom-0 z-20 md:hidden"} flex h-mobile-nav items-center justify-around border-t border-rule bg-surface px-2 pb-5`}
     >
       {items.map((item) => {
         const current = isCurrent(pathname, item.href);

@@ -100,6 +100,36 @@ export const type = {
     letterSpacing: "-0.03em",
     fontWeight: "600",
   },
+  dek: {
+    fontSize: "19px",
+    lineHeight: "1.5",
+    letterSpacing: "0em",
+    fontWeight: "400",
+  },
+  storyTitle: {
+    fontSize: "26px",
+    lineHeight: "1.15",
+    letterSpacing: "-0.025em",
+    fontWeight: "600",
+  },
+  mobileHeadline: {
+    fontSize: "24px",
+    lineHeight: "1.2",
+    letterSpacing: "-0.025em",
+    fontWeight: "600",
+  },
+  eventTitle: {
+    fontSize: "19px",
+    lineHeight: "1.35",
+    letterSpacing: "-0.01em",
+    fontWeight: "600",
+  },
+  cardTitle: {
+    fontSize: "17px",
+    lineHeight: "1.35",
+    letterSpacing: "-0.01em",
+    fontWeight: "600",
+  },
   section: {
     fontSize: "30px",
     lineHeight: "1.2",
@@ -144,6 +174,12 @@ export const type = {
     letterSpacing: "0.05em",
     fontWeight: "600",
     textTransform: "uppercase",
+  },
+  captionText: {
+    fontSize: "11px",
+    lineHeight: "1.2",
+    letterSpacing: "0em",
+    fontWeight: "600",
   },
   nav: {
     fontSize: "14px",
@@ -216,6 +252,36 @@ export const type = {
     lineHeight: "1.2",
     letterSpacing: "0em",
     fontWeight: "600",
+  },
+  monogram: {
+    fontSize: "320px",
+    lineHeight: "1",
+    letterSpacing: "-0.06em",
+    fontWeight: "700",
+  },
+  monogramHub: {
+    fontSize: "400px",
+    lineHeight: "1",
+    letterSpacing: "-0.06em",
+    fontWeight: "700",
+  },
+  monogramMobile: {
+    fontSize: "210px",
+    lineHeight: "1",
+    letterSpacing: "-0.06em",
+    fontWeight: "700",
+  },
+  monogramVideo: {
+    fontSize: "200px",
+    lineHeight: "1",
+    letterSpacing: "0em",
+    fontWeight: "700",
+  },
+  monogramRow: {
+    fontSize: "130px",
+    lineHeight: "1",
+    letterSpacing: "0em",
+    fontWeight: "700",
   },
 } as const satisfies Record<string, TypeStyle>;
 
