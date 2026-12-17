@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
+import { connection } from "next/server";
 import { ArticleRow } from "@/components/article-row";
 import { FollowBand } from "@/components/follow-band";
 import { HeatBoard } from "@/components/heat-board";
@@ -15,6 +17,7 @@ import { TimelineEvent } from "@/components/timeline-event";
 import { VideoFrame } from "@/components/video-frame";
 import { cacheLife, cacheTag } from "next/cache";
 import { cacheTags } from "@/lib/data/cache-policy";
+import { isSupabaseSource } from "@/lib/data/source-mode";
 import { dramaStatuses } from "@/lib/data/types";
 import { getHomeDesk, getHubDesk } from "@/lib/view/desk";
 
@@ -32,7 +35,7 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-export default async function KitPage() {
+async function KitBody() {
   const { desk, hub } = await loadKit();
   const lead = desk.lead;
   const video = desk.videos.find((item) => item.sourceRemoved) ?? desk.videos[0];
@@ -102,5 +105,19 @@ export default async function KitPage() {
         <MobileNav pathname="/" contained />
       </section>
     </div>
+  );
+}
+
+async function LiveKit() {
+  await connection();
+  return KitBody();
+}
+
+export default function KitPage() {
+  if (!isSupabaseSource()) return <KitBody />;
+  return (
+    <Suspense fallback={null}>
+      <LiveKit />
+    </Suspense>
   );
 }

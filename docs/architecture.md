@@ -46,11 +46,11 @@ lib/data/realtime.ts         whether the homepage listener should run
 
 `getRepository()` looks at `DATA_SOURCE`:
 
-- Empty or `fixtures` returns the in-memory repository. CI, Playwright, and local dev use this. No Supabase credentials are required.
-- `supabase` builds the read-only client. It throws if the URL or anon key is missing, and it throws if the key is a service-role JWT. It never prints the key.
+- Empty or `fixtures` returns the in-memory repository. CI, Playwright, and local dev use this. No Supabase credentials are required. CI sets `DATA_SOURCE=fixtures` because a production build with `DATA_SOURCE` unset reads Supabase.
+- `supabase` builds the read-only client. The public project URL and publishable key in `lib/data/source-mode.ts` are the default. `SUPABASE_URL`, `SUPABASE_ANON_KEY`, and `NEXT_PUBLIC_SUPABASE_ANON_KEY` override them. A different URL with no key serves an empty desk instead of the fixtures, and a service-role JWT still throws. Hosted pages wait until the request.
 - Anything else throws.
 
-Server reads accept `SUPABASE_URL` or `NEXT_PUBLIC_SUPABASE_URL`, and `SUPABASE_ANON_KEY` or `NEXT_PUBLIC_SUPABASE_ANON_KEY`. The unprefixed names win when both are set. The `NEXT_PUBLIC_` pair is also inlined into the browser for Realtime. It must be the anon key. Row Level Security is what keeps that key safe.
+Server reads accept `SUPABASE_URL` or `NEXT_PUBLIC_SUPABASE_URL`, and `SUPABASE_ANON_KEY` or `NEXT_PUBLIC_SUPABASE_ANON_KEY`. The unprefixed names win when both are set. The homepage listener receives that same anon or publishable key from the server at request time. It must not be a service-role key. Row Level Security is what keeps that key safe.
 
 ### Schema
 
@@ -168,9 +168,9 @@ Example for a published article:
 
 ## Realtime
 
-When `DATA_SOURCE=supabase` and both `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` are set to a non-service-role key, the homepage wraps the desk in `PillLiveProvider`. That client subscribes to `UPDATE` on `public.drama_pills` and patches status and heat on pills already on the page. The pair label is not rebuilt, so a brand-new pill still waits for revalidation.
+When `DATA_SOURCE=supabase` and the URL plus anon key are set (unprefixed names, or the `NEXT_PUBLIC_` pair) to a non-service-role key, the homepage wraps the desk in `PillLiveProvider` and passes that publishable key from the server. That client subscribes to `UPDATE` on `public.drama_pills` and patches status and heat on pills already on the page. The pair label is not rebuilt, so a brand-new pill still waits for revalidation.
 
-The listener is a no-op in fixture mode and when the public pair is missing. Unmount calls `removeChannel`. Updates replace text. They do not animate, so a reduced-motion preference has nothing to disable.
+The listener is a no-op in fixture mode and when the key is missing. Unmount calls `removeChannel`. Updates replace text. They do not animate, so a reduced-motion preference has nothing to disable.
 
 The server repository does not open a Realtime channel. Already-open homepages use the listener. The next navigation uses the revalidated cache.
 

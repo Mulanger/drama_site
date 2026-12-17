@@ -1,5 +1,6 @@
-import type { DramaStatus, Platform } from "@/lib/data/types";
 import { FIXTURE_NOW } from "@/lib/data/fixtures";
+import { dataSource } from "@/lib/data/source-mode";
+import type { DramaStatus, Platform } from "@/lib/data/types";
 import { classifyTwitchSource } from "@/lib/video-source";
 
 const utc: Intl.DateTimeFormatOptions = { timeZone: "UTC" };
@@ -71,8 +72,7 @@ export function formatDuration(totalSeconds: number): string {
  * A live Supabase read uses the real UTC time.
  */
 export function deskNow(): string {
-  const source = process.env.DATA_SOURCE?.trim() || "fixtures";
-  if (source === "supabase") return new Date().toISOString();
+  if (dataSource() === "supabase") return new Date().toISOString();
   return FIXTURE_NOW;
 }
 

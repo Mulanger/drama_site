@@ -7,6 +7,9 @@ jobs:
   verify:
     runs-on: ubuntu-latest
     timeout-minutes: 25
+    env:
+      # Production builds read Supabase unless DATA_SOURCE is set. CI keeps fixtures.
+      DATA_SOURCE: fixtures
     steps:
       - name: Checkout
         uses: actions/checkout@v4

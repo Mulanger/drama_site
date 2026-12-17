@@ -1,8 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Suspense } from "react";
+import { connection } from "next/server";
 import { cacheLife, cacheTag } from "next/cache";
 import { getRepository } from "@/lib/data";
 import { cacheTags } from "@/lib/data/cache-policy";
+import { isSupabaseSource } from "@/lib/data/source-mode";
 
 export const metadata: Metadata = { title: "Archive" };
 
@@ -14,7 +17,7 @@ async function loadArchived() {
   return pills.filter((pill) => pill.statusPill === "ARCHIVED");
 }
 
-export default async function ArchivePage() {
+async function ArchiveBody() {
   const archived = await loadArchived();
   return (
     <div className="mx-auto flex w-full max-w-page flex-col gap-4 px-page-mobile py-10 md:px-page">
@@ -30,5 +33,19 @@ export default async function ArchivePage() {
         ))}
       </ul>
     </div>
+  );
+}
+
+async function LiveArchive() {
+  await connection();
+  return ArchiveBody();
+}
+
+export default function ArchivePage() {
+  if (!isSupabaseSource()) return <ArchiveBody />;
+  return (
+    <Suspense fallback={null}>
+      <LiveArchive />
+    </Suspense>
   );
 }

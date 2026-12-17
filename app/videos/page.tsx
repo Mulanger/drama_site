@@ -1,7 +1,10 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
+import { connection } from "next/server";
 import { cacheLife, cacheTag } from "next/cache";
 import { VideoFrame } from "@/components/video-frame";
 import { cacheTags } from "@/lib/data/cache-policy";
+import { isSupabaseSource } from "@/lib/data/source-mode";
 import { getHomeDesk } from "@/lib/view/desk";
 
 export const metadata: Metadata = { title: "Videos" };
@@ -13,7 +16,7 @@ async function loadVideos() {
   return getHomeDesk();
 }
 
-export default async function VideosPage() {
+async function VideosBody() {
   const desk = await loadVideos();
   return (
     <div className="mx-auto flex w-full max-w-page flex-col gap-6 px-page-mobile py-10 md:px-page">
@@ -27,5 +30,19 @@ export default async function VideosPage() {
         ))}
       </div>
     </div>
+  );
+}
+
+async function LiveVideos() {
+  await connection();
+  return VideosBody();
+}
+
+export default function VideosPage() {
+  if (!isSupabaseSource()) return <VideosBody />;
+  return (
+    <Suspense fallback={null}>
+      <LiveVideos />
+    </Suspense>
   );
 }

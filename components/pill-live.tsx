@@ -20,18 +20,24 @@ export function usePillPatch(id: string | undefined): PillPatch | null {
  */
 export function PillLiveProvider({
   enabled,
+  url = "",
+  anonKey = "",
   children,
 }: {
   enabled: boolean;
+  /** Publishable project URL. Passed from the server so it is not baked empty at build. */
+  url?: string;
+  /** Anon or publishable key. Never a service-role key. */
+  anonKey?: string;
   children: ReactNode;
 }) {
   const [patches, setPatches] = useState<ReadonlyMap<string, PillPatch>>(() => new Map());
 
   useEffect(() => {
     if (!enabled) return;
-    const url = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim() ?? "";
-    const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY?.trim() ?? "";
-    if (!url || !anonKey || isServiceRoleKey(anonKey)) return;
+    const resolvedUrl = url.trim() || process.env.NEXT_PUBLIC_SUPABASE_URL?.trim() || "";
+    const resolvedKey = anonKey.trim() || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY?.trim() || "";
+    if (!resolvedUrl || !resolvedKey || isServiceRoleKey(resolvedKey)) return;
 
     let active = true;
     let unsubscribe: (() => Promise<void>) | undefined;
@@ -39,7 +45,7 @@ export function PillLiveProvider({
     const connect = async () => {
       const { createClient } = await import("@supabase/supabase-js");
       if (!active) return;
-      const supabase = createClient(url, anonKey, {
+      const supabase = createClient(resolvedUrl, resolvedKey, {
         auth: {
           persistSession: false,
           autoRefreshToken: false,
@@ -74,7 +80,7 @@ export function PillLiveProvider({
       active = false;
       void unsubscribe?.();
     };
-  }, [enabled]);
+  }, [enabled, url, anonKey]);
 
   return <PillLiveContext.Provider value={patches}>{children}</PillLiveContext.Provider>;
 }

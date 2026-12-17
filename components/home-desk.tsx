@@ -15,12 +15,16 @@ import { correctionsHrefFor } from "@/lib/view/desk";
 export function HomeDeskView({
   desk,
   live = false,
+  supabaseUrl = "",
+  supabaseAnonKey = "",
 }: {
   desk: HomeDesk;
   live?: boolean;
+  supabaseUrl?: string;
+  supabaseAnonKey?: string;
 }) {
   return (
-    <PillLiveProvider enabled={live}>
+    <PillLiveProvider enabled={live} url={supabaseUrl} anonKey={supabaseAnonKey}>
     <div>
       {desk.chrome.testData ? (
         <p className="sr-only">Every name and number on this page is test data.</p>
