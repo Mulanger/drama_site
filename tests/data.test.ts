@@ -10,6 +10,7 @@ import {
   timelineEvents,
 } from "@/lib/data/fixtures";
 import { getRepository } from "@/lib/data";
+import { hostedPublishableKey, hostedSupabaseUrl, supabaseCredentials } from "@/lib/data/source-mode";
 import { correctionsHrefFor, getHomeDesk } from "@/lib/view/desk";
 
 const designNames = [
@@ -139,9 +140,21 @@ describe("repository selection", () => {
     expect(() => getRepository()).toThrow(/Unknown DATA_SOURCE/);
   });
 
-  it("serves an empty desk when the supabase key is missing", async () => {
+  it("uses the hosted publishable key when supabase env is unset", () => {
     vi.stubEnv("DATA_SOURCE", "supabase");
     vi.stubEnv("SUPABASE_URL", "");
+    vi.stubEnv("SUPABASE_ANON_KEY", "");
+    vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "");
+    vi.stubEnv("NEXT_PUBLIC_SUPABASE_ANON_KEY", "");
+    expect(supabaseCredentials()).toEqual({
+      url: hostedSupabaseUrl,
+      anonKey: hostedPublishableKey,
+    });
+  });
+
+  it("serves an empty desk when a custom supabase url has no key", async () => {
+    vi.stubEnv("DATA_SOURCE", "supabase");
+    vi.stubEnv("SUPABASE_URL", "https://example.test");
     vi.stubEnv("SUPABASE_ANON_KEY", "");
     vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "");
     vi.stubEnv("NEXT_PUBLIC_SUPABASE_ANON_KEY", "");

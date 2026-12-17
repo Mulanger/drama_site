@@ -36,8 +36,13 @@ describe("pill realtime", () => {
     expect(isHomepageRealtimeEnabled()).toBe(false);
 
     vi.stubEnv("DATA_SOURCE", "supabase");
+    vi.stubEnv("SUPABASE_URL", "");
+    vi.stubEnv("SUPABASE_ANON_KEY", "");
     vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "");
     vi.stubEnv("NEXT_PUBLIC_SUPABASE_ANON_KEY", "");
+    expect(isHomepageRealtimeEnabled()).toBe(true);
+
+    vi.stubEnv("SUPABASE_URL", "https://example.test");
     expect(isHomepageRealtimeEnabled()).toBe(false);
 
     vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "https://example.test");
