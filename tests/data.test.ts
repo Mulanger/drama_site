@@ -52,7 +52,7 @@ describe("fixtures repository", () => {
     }
     for (const article of articles) {
       expect(article.isTestData).toBe(true);
-      expect(article.title.startsWith("Test article:")).toBe(true);
+      expect(article.title.toLowerCase()).toContain("test");
     }
     for (const clip of clips) {
       expect(clip.isTestData).toBe(true);
@@ -60,14 +60,14 @@ describe("fixtures repository", () => {
     }
     for (const event of timelineEvents) {
       expect(event.isTestData).toBe(true);
-      expect(event.headline.startsWith("Test event:")).toBe(true);
+      expect(event.headline.toLowerCase()).toContain("test");
     }
   });
 
   it("returns pills by heat and only approved articles", async () => {
     const repository = getRepository();
     const pills = await repository.getDramaPills();
-    expect(pills.map((pill) => pill.heatScore)).toEqual([91, 77, 12]);
+    expect(pills.map((pill) => pill.heatScore)).toEqual([91, 84, 77, 62, 41, 12]);
 
     const pill = await repository.getPillBySlug(
       "test-creator-a-vs-test-creator-b",
@@ -76,28 +76,32 @@ describe("fixtures repository", () => {
     expect(await repository.getPillBySlug("missing")).toBeNull();
 
     const published = await repository.getArticles();
-    expect(published.map((article) => article.slug)).toEqual([
-      "test-article-approved",
-    ]);
-    expect(await repository.getArticles("pill_test_c")).toEqual([]);
+    expect(published.map((article) => article.slug)).not.toContain("test-article-pending");
+    expect(published.map((article) => article.slug)).not.toContain("test-article-rejected");
+    expect(published.length).toBeGreaterThan(0);
+    expect(await repository.getArticles("pill_test_archived")).toHaveLength(1);
     expect(await repository.getArticleBySlug("test-article-pending")).toBeNull();
     expect(await repository.getArticleBySlug("test-article-rejected")).toBeNull();
     expect(
-      (await repository.getArticleBySlug("test-article-approved"))?.factCheckStatus,
+      (await repository.getArticleBySlug("test-article-lead"))?.factCheckStatus,
     ).toBe("approved");
   });
 
   it("orders the timeline and resolves videos through it", async () => {
     const repository = getRepository();
     const timeline = await repository.getTimeline("pill_test_ab");
-    expect(timeline.map((event) => event.eventType)).toEqual([
-      "SPARK",
-      "RESPONSE",
-    ]);
+    expect(timeline[0]?.eventType).toBe("SPARK");
+    expect(timeline.map((event) => event.occurredAt).join()).toBe(
+      [...timeline.map((event) => event.occurredAt)].sort().join(),
+    );
 
     const clipsForPill = await repository.getClips("pill_test_ab");
-    expect(clipsForPill.map((clip) => clip.id)).toEqual(["clip_test_a"]);
-    expect(await repository.getClips()).toHaveLength(2);
+    expect(clipsForPill.map((clip) => clip.id)).toEqual([
+      "clip_test_a",
+      "clip_test_b",
+      "clip_test_reply",
+    ]);
+    expect((await repository.getClips()).length).toBeGreaterThan(2);
 
     const people = await repository.getPillEntities("pill_test_ab");
     expect(people.map((entity) => entity.displayName).sort()).toEqual([

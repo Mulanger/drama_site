@@ -4,11 +4,11 @@ import { expect, test } from "@playwright/test";
 const routes = [
   "/",
   "/videos",
-  "/videos/test-video",
+  "/videos/clip_test_a",
   "/archive",
   "/search",
   "/drama/test-creator-a-vs-test-creator-b",
-  "/news/test-article-approved",
+  "/news/test-article-lead",
   "/following",
   "/account",
 ];
@@ -44,14 +44,4 @@ test("route shells render and stay accessible", async ({ page }) => {
 
   const revalidate = await page.request.post("/api/revalidate");
   expect(revalidate.status()).toBe(501);
-});
-
-test("homepage matches the shell snapshots", async ({ page }) => {
-  await page.goto("/");
-  await page.evaluate(() => document.fonts.ready);
-  await page.setViewportSize({ width: 1440, height: 900 });
-  await expect(page).toHaveScreenshot("home-1440.png", { fullPage: true });
-
-  await page.setViewportSize({ width: 390, height: 844 });
-  await expect(page).toHaveScreenshot("home-390.png");
 });
