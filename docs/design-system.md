@@ -107,6 +107,14 @@ Radii: `rounded-card` 20, `rounded-hero` 24, `rounded-video` 14, `rounded-video-
 - Text must clear WCAG 2.1 AA. `timeline` (`#8A8A84`) is about 3.5:1 on white, so it is only a dot, never copy.
 - Touch targets are at least 44px. The shadcn button sizes are all at least that tall, including the icon button.
 - In interface copy, clips are called videos. The brand name "receipts." is the only use of that word. Do not add a Feuds link, including in the footer. Do not add Twitch, Kick, or YouTube as navigation tabs.
+
+## Video frame
+
+The closed frame is the dark `video` (`#17171B`) 16:9 box: platform and VOD timestamp chip, the Original private chip stacked under it when `original_private` is set, duration, the white play button, and the burned-in caption with `caption_keyword` in `caption`.
+
+The play control is a real `<button>` (44px or larger, `aria-label` "Play {title}", visible focus ring from the global ink outline). Enter and Space activate it. That swaps the frame for the player without a transition, so `prefers-reduced-motion` has nothing extra to disable. The first paint has no iframe and, when `VIDEO_SOURCE` is `twitch_embed` or unset, no rendered MP4 URL in the document.
+
+`href` links the title line when `showMeta` is set. Otherwise it is a visually hidden "Open {title}" link. The play button is not nested in that link. `file="9x16"` selects the portrait file in `self_hosted` mode. `radius` is `video` or `video-tight`. Playback rules are in `docs/architecture.md`.
 - Status pills from the kit: New drama (`signal`), New response (`reply`), New video (`ink`), Cooling, Archived. Pair pills open a drama hub.
 
 ## Where the files differ from the written spec
@@ -131,5 +139,5 @@ The design files win for visuals. These are the differences worth knowing:
 - The utility bar counts come from the fixture graph (`5 test feuds on the desk · 10 test creators`). The file says "6 feuds active · 14 tracked creators live".
 - Names on the pages are "Test Creator A" and the rest of that series. The files use placeholder creator names that are not shipped.
 - Extra type sizes used by these pages: dek 19, story title 26, mobile headline 24, event title 19, card title 17, caption text 11, and the monogram sizes 130–400.
-- The pages show duration, a burned-in caption, and an "original private" flag on videos. Those are not columns on `clips` in the blueprint, so they are not in the data types yet.
+- The pages show duration, a burned-in caption, and an "original private" flag on videos. Those fields are on `clips` and on the `Clip` type. The play button opens the player described above.
 - Sage and lilac tints have no derived ink in the files, so none was invented. Stone, fog, and ash are extra neutral fields taken from the homepage thumbnails.

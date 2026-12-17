@@ -46,15 +46,18 @@ export function HomeDeskView({
         </div>
         <div className="flex min-w-0 flex-1 basis-72 flex-col gap-5">
           {desk.sideVideo ? (
-            <Link href={`/videos/${desk.sideVideo.id}`} className="rounded-card border border-rule bg-surface p-2.5">
+            <div className="rounded-card border border-rule bg-surface p-2.5">
               <VideoFrame video={desk.sideVideo} radius="video-tight" />
-              <span className="mt-3 flex flex-col gap-2 px-2 pb-2">
+              <Link
+                href={`/videos/${desk.sideVideo.id}`}
+                className="mt-3 flex flex-col gap-2 px-2 pb-2 text-ink hover:text-signal"
+              >
                 <span className="inline-flex items-center gap-1.5 text-meta-sm font-medium text-quiet">
                   Saved before the test VOD was marked removed
                 </span>
                 <span className="text-card-title text-ink">{desk.sideVideo.title}</span>
-              </span>
-            </Link>
+              </Link>
+            </div>
           ) : null}
           {desk.sideStory ? (
             <article className="flex flex-1 flex-col gap-3 rounded-card border border-rule bg-surface p-5">

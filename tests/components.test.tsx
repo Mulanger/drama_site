@@ -117,7 +117,11 @@ describe("video frame", () => {
     const html = renderToStaticMarkup(<VideoFrame video={removed!} href={`/videos/${removed!.id}`} />);
     expect(html).toContain(platformChip(removed!.sourcePlatform, removed!.vodOffsetSec, removed!.live));
     expect(html).toContain("Original private");
-    expect(html).toContain("preload=\"none\"");
+    expect(html).toContain("<button");
+    expect(html).not.toContain("<video");
+    expect(html).not.toContain("<iframe");
+    expect(html).not.toContain(removed!.cdnMp4Url16x9);
+    expect(html).not.toContain(removed!.cdnMp4Url9x16);
   });
 });
 
