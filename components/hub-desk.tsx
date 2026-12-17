@@ -7,7 +7,7 @@ import { StorySoFarFull } from "@/components/story-so-far";
 import { TimelineEvent } from "@/components/timeline-event";
 import { tintClasses } from "@/lib/tints";
 import type { HubDesk } from "@/lib/view/desk";
-import { correctionsHref } from "@/lib/view/desk";
+import { correctionsHrefFor } from "@/lib/view/desk";
 
 export function HubDeskView({ desk }: { desk: HubDesk }) {
   const { pill } = desk;
@@ -117,7 +117,7 @@ export function HubDeskView({ desk }: { desk: HubDesk }) {
                   </Link>
                   <span className="text-meta-sm text-quiet">
                     {article.whenLabel} · {article.readMinutes} min read ·{" "}
-                    <Link href={correctionsHref} className="font-medium text-ink underline">
+                    <Link href={correctionsHrefFor(article.correctionsUrl)} className="font-medium text-ink underline">
                       Corrections
                     </Link>
                   </span>

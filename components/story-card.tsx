@@ -2,7 +2,7 @@ import Link from "next/link";
 import { MatchupHero } from "@/components/matchup-hero";
 import { StatusPill } from "@/components/status-pill";
 import type { ArticleView } from "@/lib/view/desk";
-import { correctionsHref } from "@/lib/view/desk";
+import { correctionsHrefFor } from "@/lib/view/desk";
 import { cn } from "@/lib/utils";
 
 export function StoryCard({
@@ -42,14 +42,14 @@ export function StoryCard({
           {size === "lead" ? (
             <span>
               {article.byline} · {article.whenLabel} · {article.readMinutes} min read ·{" "}
-              <Link href={correctionsHref} className="font-medium text-ink underline">
+              <Link href={correctionsHrefFor(article.correctionsUrl)} className="font-medium text-ink underline">
                 Corrections
               </Link>
             </span>
           ) : (
             <span>
               {article.whenLabel} · {article.videoCount} videos · {article.eventCount} events ·{" "}
-              <Link href={correctionsHref} className="font-medium text-ink underline">
+              <Link href={correctionsHrefFor(article.correctionsUrl)} className="font-medium text-ink underline">
                 Corrections
               </Link>
             </span>

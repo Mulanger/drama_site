@@ -10,6 +10,7 @@ import {
   timelineEvents,
 } from "@/lib/data/fixtures";
 import { getRepository } from "@/lib/data";
+import { correctionsHrefFor, getHomeDesk } from "@/lib/view/desk";
 
 const designNames = [
   "Tenzo",
@@ -109,6 +110,27 @@ describe("fixtures repository", () => {
       "Test Creator B",
     ]);
   });
+
+  it("keeps the fixture homepage selection", async () => {
+    const desk = await getHomeDesk();
+    expect(desk.lead?.slug).toBe("test-article-lead");
+    expect(desk.lead?.correctionsUrl).toBe("/corrections");
+    expect(desk.rightNow.map((pill) => pill.id)).toEqual([
+      "pill_test_ab",
+      "pill_test_cd",
+      "pill_test_e",
+      "pill_test_gh",
+    ]);
+    expect(desk.videos.map((video) => video.id)).toEqual([
+      "clip_test_a",
+      "clip_test_b",
+      "clip_test_c",
+      "clip_test_e",
+    ]);
+    expect(desk.chrome.line).toContain("test feuds");
+    expect(correctionsHrefFor("javascript:alert(1)")).toBe("/corrections");
+    expect(correctionsHrefFor("https://example.test/note")).toBe("https://example.test/note");
+  });
 });
 
 describe("repository selection", () => {
@@ -117,18 +139,13 @@ describe("repository selection", () => {
     expect(() => getRepository()).toThrow(/Unknown DATA_SOURCE/);
   });
 
-  it("requires the read-only Supabase env and does not query yet", async () => {
+  it("requires the read-only Supabase env", () => {
     vi.stubEnv("DATA_SOURCE", "supabase");
     vi.stubEnv("SUPABASE_URL", "");
     vi.stubEnv("SUPABASE_ANON_KEY", "");
+    vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "");
+    vi.stubEnv("NEXT_PUBLIC_SUPABASE_ANON_KEY", "");
     expect(() => getRepository()).toThrow(/SUPABASE_URL/);
-
-    vi.stubEnv("SUPABASE_URL", "https://example.test");
-    vi.stubEnv("SUPABASE_ANON_KEY", "test-anon-key");
-    const repository = getRepository();
-    await expect(repository.getDramaPills()).rejects.toThrow(
-      /not implemented/i,
-    );
   });
 });
 

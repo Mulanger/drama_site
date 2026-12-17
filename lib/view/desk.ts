@@ -13,6 +13,16 @@ import { formatRelative, platformName } from "@/lib/format";
 
 export const correctionsHref = "/corrections";
 
+/** Relative paths and https URLs only. Anything else stays on the corrections page. */
+export function correctionsHrefFor(url: string | null | undefined): string {
+  if (!url) return correctionsHref;
+  if (url.startsWith("/") && !url.startsWith("//") && !url.includes("\\") && !url.includes(" ")) {
+    return url;
+  }
+  if (url.startsWith("https://")) return url;
+  return correctionsHref;
+}
+
 export type PersonView = Entity;
 
 export type VideoView = Clip & {
@@ -147,15 +157,29 @@ export async function getHomeDesk(): Promise<HomeDesk> {
   });
 
   const lead =
-    articleViews.find((article) => article.slug === "test-article-lead") ?? null;
+    articleViews.find((article) => article.slug === "test-article-lead") ??
+    articleViews[0] ??
+    null;
   const sideStory =
-    articleViews.find((article) => article.slug === "test-article-cd") ?? null;
-  const featured = clips.find((clip) => clip.id === "clip_test_b") ?? null;
-  const rail = ["clip_test_a", "clip_test_b", "clip_test_c", "clip_test_e"]
-    .flatMap((id) => clips.filter((clip) => clip.id === id))
-    .map((clip) => toVideo(clip, people, clip.id === "clip_test_c" ? "2026-12-17T12:05:00.000Z" : "2026-12-17T13:20:00.000Z"));
+    articleViews.find((article) => article.slug === "test-article-cd") ??
+    articleViews.find((article) => article.id !== lead?.id) ??
+    null;
+  const featured = clips.find((clip) => clip.id === "clip_test_b") ?? clips[0] ?? null;
+  const fixtureVideoIds = ["clip_test_a", "clip_test_b", "clip_test_c", "clip_test_e"];
+  const fixtureClips = fixtureVideoIds.flatMap((id) => clips.filter((clip) => clip.id === id));
+  const railClips = fixtureClips.length > 0 ? fixtureClips : clips.slice(0, 4);
+  const rail = railClips.map((clip) =>
+    toVideo(
+      clip,
+      people,
+      clip.id === "clip_test_c" ? "2026-12-17T12:05:00.000Z" : "2026-12-17T13:20:00.000Z",
+    ),
+  );
 
-  const leadPill = pillViews.find((pill) => pill.id === "pill_test_ab") ?? null;
+  const leadPill =
+    pillViews.find((pill) => pill.id === "pill_test_ab") ??
+    pillViews.find((pill) => pill.statusPill !== "ARCHIVED") ??
+    null;
   const timeline = leadPill
     ? await repository.getTimeline(leadPill.id)
     : [];
@@ -167,7 +191,7 @@ export async function getHomeDesk(): Promise<HomeDesk> {
   }));
 
   const active = pills.filter((pill) => pill.statusPill !== "ARCHIVED").length;
-  const chrome = chromeFrom(active, people.length);
+  const chrome = chromeFrom(active, people.length, isTestDesk(people));
 
   const storyOrder = [
     "test-article-e",
@@ -178,17 +202,27 @@ export async function getHomeDesk(): Promise<HomeDesk> {
 
   return {
     chrome,
-    rightNow: pillViews.filter((pill) =>
-      ["pill_test_ab", "pill_test_cd", "pill_test_e", "pill_test_gh"].includes(pill.id),
-    ),
+    rightNow: (() => {
+      const fixtureRail = pillViews.filter((pill) =>
+        ["pill_test_ab", "pill_test_cd", "pill_test_e", "pill_test_gh"].includes(pill.id),
+      );
+      return fixtureRail.length > 0
+        ? fixtureRail
+        : pillViews.filter((pill) => pill.statusPill !== "ARCHIVED").slice(0, 4);
+    })(),
     lead,
     sideVideo: featured ? toVideo(featured, people, FIXTURE_NOW) : null,
     sideStory,
     heat: pillViews.filter((pill) => pill.statusPill !== "ARCHIVED").slice(0, 5),
     videos: rail,
-    stories: storyOrder.flatMap((slug) =>
-      articleViews.filter((article) => article.slug === slug),
-    ),
+    stories: (() => {
+      const fixtureStories = storyOrder.flatMap((slug) =>
+        articleViews.filter((article) => article.slug === slug),
+      );
+      return fixtureStories.length > 0
+        ? fixtureStories
+        : articleViews.filter((article) => article.id !== lead?.id).slice(0, 4);
+    })(),
     storySoFar: leadPill
       ? { pill: leadPill, events: events.slice(0, 4).map((event, index, all) => ({
           ...event,
@@ -249,6 +283,7 @@ export async function getHubDesk(slug: string): Promise<HubDesk | null> {
     chrome: chromeFrom(
       allPills.filter((item) => item.statusPill !== "ARCHIVED").length,
       everyone.length,
+      isTestDesk(everyone),
     ),
     pill: view,
     paragraphs: pill.summaryMd.split("\n\n"),
@@ -310,10 +345,15 @@ export async function getDeskChrome(): Promise<DeskChrome> {
   return chromeFrom(
     pills.filter((pill) => pill.statusPill !== "ARCHIVED").length,
     people.length,
+    isTestDesk(people),
   );
 }
 
-function chromeFrom(activeFeuds: number, creators: number): DeskChrome {
+function chromeFrom(
+  activeFeuds: number,
+  creators: number,
+  testCopy: boolean,
+): DeskChrome {
   return {
     dateLabel: new Intl.DateTimeFormat("en-GB", {
       timeZone: "UTC",
@@ -323,6 +363,12 @@ function chromeFrom(activeFeuds: number, creators: number): DeskChrome {
     }).format(new Date(FIXTURE_NOW)),
     activeFeuds,
     creators,
-    line: `${activeFeuds} test feuds on the desk · ${creators} test creators`,
+    line: testCopy
+      ? `${activeFeuds} test feuds on the desk · ${creators} test creators`
+      : `${activeFeuds} ${activeFeuds === 1 ? "feud" : "feuds"} on the desk · ${creators} ${creators === 1 ? "creator" : "creators"}`,
   };
+}
+
+function isTestDesk(people: { isTestData: boolean }[]): boolean {
+  return people.length > 0 && people.every((person) => person.isTestData);
 }
