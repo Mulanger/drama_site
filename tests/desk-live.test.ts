@@ -56,6 +56,7 @@ const records = vi.hoisted(() => {
     cdnMp4Url9x16: "https://example.test/b.mp4",
     transcriptJson: { text: "test", words: [] },
     thumbnailUrl: null,
+    pillId: "pill_live",
     entityId: "ent_live_a",
     title: "Test live video",
     durationSec: 20,

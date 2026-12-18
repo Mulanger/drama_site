@@ -316,6 +316,7 @@ export function mapClip(value: unknown): Clip {
     cdnMp4Url9x16: hostedMp4(row, id, "cdn_mp4_url_9x16"),
     transcriptJson: mapTranscript(row.transcript_json, id),
     thumbnailUrl: nullableString(row, "clips", id, "thumbnail_url"),
+    pillId: nullableString(row, "clips", id, "pill_id"),
     entityId: nullableString(row, "clips", id, "entity_id") ?? "",
     title: requiredString(row, "clips", id, "title"),
     durationSec: requiredInt(row, "clips", id, "duration_sec"),

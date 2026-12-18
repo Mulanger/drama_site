@@ -56,6 +56,7 @@ function video(overrides: Partial<VideoView> = {}): VideoView {
     cdnMp4Url9x16: SECRET_TALL,
     transcriptJson: { text: "test transcript", words: [] },
     thumbnailUrl: null,
+    pillId: null,
     entityId: "ent_test",
     title: "Test video title",
     durationSec: 45,
