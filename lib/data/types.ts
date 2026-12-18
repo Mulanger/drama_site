@@ -118,6 +118,8 @@ export interface Clip {
   cdnMp4Url9x16: string;
   transcriptJson: Transcript;
   thumbnailUrl: string | null;
+  /** Optional hub link. Null when the clip is not attached to a story. */
+  pillId: string | null;
   /** Who is on camera. Empty when the clip has no entity yet. */
   entityId: string;
   title: string;
